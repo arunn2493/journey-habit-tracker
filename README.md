@@ -6,7 +6,8 @@ Journey is a mobile-first web app for daily habits. The name is a working title.
 
 - Google sign-in, with an editable display name and no app password
 - Private, account-owned habits and progress that sync across devices
-- Add a habit starting today or on a future date, choose weekdays and an emoji, then edit or remove it
+- Add a habit with chosen weekdays and an emoji; its first planned day is today or the next selected day
+- Change a schedule from today forward without choosing an effective date; review changes in the Habits activity log
 - Swipe a habit row right to complete it; swipe left to undo on the same day
 - Sunday-first week, month, and year calendars with a star when every planned habit was completed
 - Read-only day detail for past dates, including dated notes for removed habits and schedule changes; today's detail can undo a completion
@@ -28,7 +29,7 @@ For visual review only, a local development build supports `/?preview=1` with in
 
 ## Data model
 
-Each account owns a profile document at `users/{uid}`, habits at `users/{uid}/habits/{habitId}`, and check-ins at `users/{uid}/checkins/{habitId}_{YYYY-MM-DD}`. A habit's `cadence_history` records weekday revisions with an effective date. Schedule edits require a chosen date from tomorrow onward that falls on a selected tracking weekday. A later edit replaces any pending schedule change while preserving earlier dates. The Habits list shows the current cadence and next distinct change; the Edit screen links to a dated schedule timeline. Removed habits retain their documents, so earlier calendar dates remain explainable. A rename or emoji edit updates all historical views.
+Each account owns a profile document at `users/{uid}`, habits at `users/{uid}/habits/{habitId}`, and check-ins at `users/{uid}/checkins/{habitId}_{YYYY-MM-DD}`. A habit's `cadence_history` preserves weekday plans for earlier dates. New habits begin on the next selected weekday, including today. Schedule edits apply from today and replace any future scheduled revision; past dates keep their original plans. The `change_log` records the date and details of habit edits. Removed habits retain their documents, so earlier calendar dates remain explainable. A rename or emoji edit updates names and emoji across historical views. If a schedule edit removes today from the plan, an existing check-in remains stored but no longer counts toward today's completion.
 
 The browser blocks edits to past dates and validates that a check-in uses the current date in the selected time zone. Firestore rules enforce account ownership and email verification. Direct API access by a signed-in user can still alter their own historical records; a server-enforced date lock is a candidate for a later release. Existing password accounts are retained in Firebase, but the app now requires Google sign-in. If Google creates a different user ID or reports an account collision, the old habits require manual recovery.
 

@@ -10,7 +10,7 @@ Help individuals show up for daily habits and see their progress at a glance on 
 | --- | --- |
 | Platform | Installable web app for iPhone and Android |
 | Accounts | Google-only sign-in; editable display name; each person's data is private. Existing password accounts may need manual recovery. |
-| Habits | Done/not done on chosen weekdays; start today or in the future; emoji for each habit |
+| Habits | Done/not done on chosen weekdays; first planned day is today or the next selected weekday; emoji for each habit |
 | Interaction | Swipe right across the row to fill and complete; swipe left to undo today |
 | History | No backfilling or past-day edits |
 | Progress | Today list; Sunday-first week, month, year calendars; star only when all planned habits were completed; partial day uses a half-filled circle |
@@ -18,7 +18,7 @@ Help individuals show up for daily habits and see their progress at a glance on 
 | Celebration | Completing the final planned habit today, from Today or Day Details, shows a short party-popper message; undoing and re-completing can show it again; reduced-motion users see the message without confetti movement |
 | Day detail | Shows completed and missed habits; today's boxes can be checked or unchecked; past dates are view only; one date heading sits above the title; removed habits and schedule changes effective on that date have dated notes |
 | Navigation | Journey wordmark opens Today; a rightward swipe from the left edge goes back on nested views and returns to the prior tab |
-| Habit changes | Name and emoji update history; a changed schedule starts on a user-chosen day from tomorrow onward that matches a selected weekday; pending schedule edits replace the prior pending change; the Habits list shows the current cadence and only the next distinct change, with a dated timeline inside Edit; removal leaves prior dates as they were |
+| Habit changes | No date picker. Schedule edits apply from today onward; the next planned day is shown before saving. Past plans stay as they were. A saved check-in for today remains recorded but does not count if the habit is no longer due today. A dated activity log records creation, name, emoji, schedule, and removal changes. |
 | Empty day | No star when there were no planned habits |
 | Time zone | Follow device by default; manual override; existing recorded dates stay put |
 | Visual direction | Design A's warm sage, orange and green; Design B's simple path toward a goal logo |

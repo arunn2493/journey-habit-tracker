@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { deleteUser, getAuth, GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
-import { addDays, cadenceChanges, cadenceOn, dateKeyInZone, isScheduledDate, sameWeekdays, type Checkin, type Habit } from './dates'
+import { cadenceOn, dateKeyInZone, describeWeekdays, historicalChanges, nextScheduledDate, sameWeekdays, type Checkin, type Habit, type HabitChange } from './dates'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'setup-required',
@@ -54,24 +54,24 @@ export async function saveProfile(uid: string, displayName: string, timeZone: st
   await updateDoc(userRoot(uid), { display_name: displayName.trim(), time_zone: timeZone, time_zone_mode: mode })
 }
 
-export async function addHabit(uid: string, name: string, emoji: string, weekdays: number[], startDate: string, today: string): Promise<void> {
+export async function addHabit(uid: string, name: string, emoji: string, weekdays: number[], today: string): Promise<void> {
   const profile = await loadProfile(uid)
   if (today !== dateKeyInZone(new Date(), profile.time_zone)) throw new Error('The date changed. Please try again.')
   const clean = name.trim()
   if (!clean || clean.length > 80) throw new Error('Use a name of 1 to 80 characters')
   if (!emoji || emoji.length > 16) throw new Error('Choose one emoji')
   if (!validWeekdays(weekdays)) throw new Error('Choose at least one weekday')
-  if (startDate < today) throw new Error('A habit cannot start in the past')
+  const startDate = nextScheduledDate(today, weekdays)!
   const reference = doc(habitCollection(uid))
   const now = new Date().toISOString()
-  await setDoc(reference, { name: clean, emoji, cadence_history: [{ effective_from: startDate, weekdays, changed_on: today }], start_date: startDate, removed_on: null, created_at: now, updated_at: now })
+  await setDoc(reference, { name: clean, emoji, cadence_history: [{ effective_from: startDate, weekdays, changed_on: today }], change_log: [{ changed_at: now, day: today, kind: 'created', to: describeWeekdays(weekdays) }], start_date: startDate, removed_on: null, created_at: now, updated_at: now })
 }
 
 function validWeekdays(days: number[]): boolean {
   return days.length > 0 && days.length <= 7 && new Set(days).size === days.length && days.every(day => Number.isInteger(day) && day >= 0 && day <= 6)
 }
 
-export async function updateHabit(uid: string, id: string, name: string, emoji: string, weekdays: number[], effectiveDate: string, today: string): Promise<void> {
+export async function updateHabit(uid: string, id: string, name: string, emoji: string, weekdays: number[], today: string): Promise<void> {
   const profile = await loadProfile(uid)
   if (today !== dateKeyInZone(new Date(), profile.time_zone)) throw new Error('The date changed. Please try again.')
   const clean = name.trim()
@@ -83,30 +83,35 @@ export async function updateHabit(uid: string, id: string, name: string, emoji: 
   if (!result.exists() || result.data().removed_on) throw new Error('Habit not found')
   const old = result.data() as Habit
   const history = old.cadence_history || [{ effective_from: old.start_date, weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: old.start_date }]
-  const pending = cadenceChanges(old).find(revision => revision.effective_from > today)
-  const savedWeekdays = pending?.weekdays || cadenceOn(old, old.start_date > today ? old.start_date : today)
-  const changed = !sameWeekdays(savedWeekdays, weekdays) || (pending !== undefined && pending.effective_from !== effectiveDate)
-  const nextHistory = [...history]
-  if (changed) {
-    const earliest = old.start_date > today ? old.start_date : addDays(today, 1)
-    if (!isScheduledDate(effectiveDate, weekdays, earliest)) throw new Error('Choose a future date that matches a selected tracking day')
-    const retained = history.filter((revision, index) => index === 0 || revision.effective_from <= today)
-    const baseline = retained.at(-1)!
-    nextHistory.splice(0, nextHistory.length, ...retained)
-    if (old.start_date > today && effectiveDate === old.start_date) {
-      nextHistory[0] = { effective_from: old.start_date, weekdays, changed_on: today }
-    } else if (!sameWeekdays(baseline.weekdays, weekdays)) {
-      nextHistory.push({ effective_from: effectiveDate, weekdays, changed_on: today })
+  const current = cadenceOn(old, old.start_date > today ? old.start_date : today)
+  const scheduleChanged = !sameWeekdays(current, weekdays)
+  const now = new Date().toISOString()
+  const changes: HabitChange[] = historicalChanges(old)
+  if (old.name !== clean) changes.push({ changed_at: now, day: today, kind: 'name', from: old.name, to: clean })
+  if ((old.emoji || '✨') !== emoji) changes.push({ changed_at: now, day: today, kind: 'emoji', from: old.emoji || '✨', to: emoji })
+  if (scheduleChanged) changes.push({ changed_at: now, day: today, kind: 'schedule', from: describeWeekdays(current), to: describeWeekdays(weekdays) })
+  let nextHistory = history
+  let startDate = old.start_date
+  if (scheduleChanged) {
+    if (old.start_date > today) {
+      startDate = nextScheduledDate(today, weekdays)!
+      nextHistory = [{ effective_from: startDate, weekdays, changed_on: today }]
+    } else {
+      nextHistory = [...history.filter(revision => revision.effective_from < today), { effective_from: today, weekdays, changed_on: today }]
     }
   }
-  await updateDoc(reference, { name: clean, emoji, cadence_history: nextHistory, updated_at: new Date().toISOString() })
+  await updateDoc(reference, { name: clean, emoji, cadence_history: nextHistory, change_log: changes, start_date: startDate, updated_at: now })
 }
 
 export async function removeHabit(uid: string, id: string, today: string, timeZone: string): Promise<void> {
   if (today !== dateKeyInZone(new Date(), timeZone)) throw new Error('The date changed. Please try again.')
   const reference = doc(habitCollection(uid), id)
+  const existing = await getDoc(reference)
+  if (!existing.exists() || existing.data().removed_on) throw new Error('Habit not found')
+  const now = new Date().toISOString()
+  const old = existing.data() as Habit
   const batch = writeBatch(db)
-  batch.update(reference, { removed_on: today, updated_at: new Date().toISOString() })
+  batch.update(reference, { removed_on: today, change_log: [...historicalChanges(old), { changed_at: now, day: today, kind: 'removed' }], updated_at: now })
   batch.delete(doc(checkinCollection(uid), `${id}_${today}`))
   await batch.commit()
 }

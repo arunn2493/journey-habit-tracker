@@ -4,10 +4,20 @@ export type Habit = {
   name: string
   emoji?: string
   cadence_history?: CadenceRevision[]
+  change_log?: HabitChange[]
   start_date: string
   removed_on: string | null
   created_at: string
   updated_at: string
+}
+
+export type HabitChange = {
+  changed_at: string
+  day: string
+  kind: 'created' | 'name' | 'emoji' | 'schedule' | 'removed'
+  from?: string
+  to?: string
+  effective_from?: string
 }
 
 export type CadenceRevision = {
@@ -124,6 +134,18 @@ export function cadenceTimeline(habit: Habit): CadenceRevision[] {
 
 export function cadenceChanges(habit: Habit): CadenceRevision[] {
   return cadenceTimeline(habit).slice(1)
+}
+
+export function historicalChanges(habit: Habit): HabitChange[] {
+  const saved = [...(habit.change_log || [])]
+  const timeline = cadenceTimeline(habit)
+  if (!saved.some(change => change.kind === 'created')) saved.push({ kind: 'created', day: timeline[0]?.changed_on || habit.start_date, changed_at: habit.created_at, to: describeWeekdays(timeline[0]?.weekdays || EVERY_DAY) })
+  timeline.slice(1).forEach((revision, index) => {
+    const to = describeWeekdays(revision.weekdays)
+    if (!saved.some(change => change.kind === 'schedule' && change.day === revision.changed_on && change.to === to)) saved.push({ kind: 'schedule', day: revision.changed_on, changed_at: `${revision.changed_on}T12:00:00Z`, from: describeWeekdays(timeline[index].weekdays), to, effective_from: revision.effective_from })
+  })
+  if (habit.removed_on && !saved.some(change => change.kind === 'removed')) saved.push({ kind: 'removed', day: habit.removed_on, changed_at: `${habit.removed_on}T12:00:00Z` })
+  return saved
 }
 
 export function describeWeekdays(weekdays: number[]): string {

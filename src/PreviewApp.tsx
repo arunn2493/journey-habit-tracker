@@ -17,10 +17,11 @@ const yesterday = addDays(today, -1)
 const start = addDays(today, -22)
 const created = new Date().toISOString()
 const firstReadChange = nextScheduledDate(addDays(start, 1), [2, 4])!
-const nextExerciseChange = nextScheduledDate(addDays(today, 1), [2, 4])!
 const sampleHabits: Habit[] = [
   { id: 'water', user_id: 'preview', name: 'Drink water', emoji: '💧', start_date: start, removed_on: null, created_at: created, updated_at: created },
-  { id: 'read', user_id: 'preview', name: 'Read 20 minutes', emoji: '📖', start_date: start, removed_on: null, created_at: created, updated_at: created, cadence_history: [
+  { id: 'read', user_id: 'preview', name: 'Read 20 minutes', emoji: '📖', start_date: start, removed_on: null, created_at: created, updated_at: created, change_log: [
+    { kind: 'name', day: yesterday, changed_at: `${yesterday}T12:00:00Z`, from: 'Read', to: 'Read 20 minutes' },
+  ], cadence_history: [
     { effective_from: start, weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: start },
     { effective_from: firstReadChange, weekdays: [2, 4], changed_on: addDays(firstReadChange, -1) },
     { effective_from: addDays(firstReadChange, 7), weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: addDays(firstReadChange, 6) },
@@ -28,13 +29,14 @@ const sampleHabits: Habit[] = [
   ] },
   { id: 'exercise', user_id: 'preview', name: 'Move your body', emoji: '🏃', start_date: start, removed_on: null, created_at: created, updated_at: created, cadence_history: [
     { effective_from: start, weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: start },
-    { effective_from: nextExerciseChange, weekdays: [2, 4], changed_on: today },
+    { effective_from: today, weekdays: [2, 4], changed_on: today },
   ] },
   { id: 'meditate', user_id: 'preview', name: 'Meditate', emoji: '🧘', start_date: start, removed_on: today, created_at: created, updated_at: created },
 ]
 const sampleCheckins: Checkin[] = [
   { habit_id: 'water', user_id: 'preview', day: today, completed_at: created },
   { habit_id: 'read', user_id: 'preview', day: today, completed_at: created },
+  { habit_id: 'exercise', user_id: 'preview', day: today, completed_at: created },
   ...Array.from({ length: 21 }, (_, index) => addDays(yesterday, -index)).flatMap((day, index) =>
     (index % 4 === 0 ? ['water', 'read', 'exercise', 'meditate'] : index % 3 === 0 ? ['water', 'read'] : ['water']).map(habit_id => ({ habit_id, user_id: 'preview', day, completed_at: created }))),
 ]
@@ -66,7 +68,7 @@ export default function PreviewApp() {
       {day ? <DayDetail day={day} today={today} habits={sampleHabits} checkins={checkins} busyId={null} onCheck={changeCheckin} onBack={() => setDay(null)} />
         : tab === 'today' ? <TodayView displayName={profile.display_name} habits={sampleHabits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={changeCheckin} />
         : tab === 'progress' ? <ProgressView habits={sampleHabits} checkins={checkins} today={today} onDay={setDay} />
-        : tab === 'habits' ? <HabitsView uid="preview" habits={sampleHabits} today={today} timeZone={zone} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
+        : tab === 'habits' ? <HabitsView uid="preview" habits={sampleHabits} checkins={checkins} today={today} timeZone={zone} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={previewUser} profile={profile} onRefresh={async () => {}} />}
     </main>
     {celebration !== null ? <CompletionCelebration key={celebration} name={profile.display_name} aboveNav={!day} onClose={dismissCelebration} /> : null}

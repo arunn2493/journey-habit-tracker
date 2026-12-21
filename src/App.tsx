@@ -151,7 +151,7 @@ export default function App() {
 
   function goBack() {
     if (selectedDay) { setSelectedDay(null); return }
-    if (document.querySelector('.habit-form-screen, .schedule-history-screen')) { window.dispatchEvent(new Event('journey:back')); return }
+    if (document.querySelector('.habit-form-screen, .habit-activity-screen')) { window.dispatchEvent(new Event('journey:back')); return }
     setTab(history.current.pop() || 'today')
   }
 
@@ -183,7 +183,7 @@ export default function App() {
       {selectedDay ? <DayDetail day={selectedDay} today={today} habits={habits} checkins={checkins} busyId={busyId} onCheck={changeCheckin} onBack={() => setSelectedDay(null)} />
         : tab === 'today' ? <TodayView displayName={profile.display_name} habits={habits} checkins={checkins} today={today} busyId={busyId} onAdd={() => { navigate('habits'); setFormRequest('add') }} onCheck={changeCheckin} />
         : tab === 'progress' ? <ProgressView habits={habits} checkins={checkins} today={today} onDay={setSelectedDay} />
-        : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} today={today} timeZone={profile.time_zone} onRefresh={refresh} onRemoveOptimistic={removeOptimistically} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
+        : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} checkins={checkins} today={today} timeZone={profile.time_zone} onRefresh={refresh} onRemoveOptimistic={removeOptimistically} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={user} profile={profile} onRefresh={refresh} />}
     </main>
     {celebration !== null && profile ? <CompletionCelebration key={celebration} name={profile.display_name} aboveNav={!selectedDay} onClose={dismissCelebration} /> : null}
