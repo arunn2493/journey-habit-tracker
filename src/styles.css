@@ -348,3 +348,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .today-hero h1{font-size:clamp(36px,9.5vw,50px);overflow-wrap:anywhere;margin-bottom:12px}
 .today-encouragement{position:relative;z-index:1;max-width:38ch;color:#567252;font-size:15px;line-height:1.5;font-weight:600;margin:0 0 23px}
 .today-progress-copy{margin-bottom:11px}
+
+.celebration{position:fixed;z-index:40;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100vw - 28px));min-height:96px;display:flex;align-items:center;gap:14px;padding:17px 42px 17px 18px;border:1px solid #e6d8a8;border-radius:22px;background:linear-gradient(125deg,#fff7dc,#e4edcf);box-shadow:0 16px 40px #254c2d3d;color:#204a2b;animation:celebration-in .35s cubic-bezier(.2,.9,.2,1) both}
+.celebration--above-nav{bottom:calc(103px + env(safe-area-inset-bottom))}
+.celebration__popper{position:relative;flex:none;width:45px;height:48px;display:grid;place-items:center;font-size:40px;line-height:1;animation:popper-bounce .7s ease-out both}
+.celebration__confetti{position:absolute;left:22px;top:10px;width:8px;height:14px;border-radius:2px;background:#ed7927;opacity:0;pointer-events:none;animation:confetti-burst 1.35s ease-out var(--delay) both}
+.celebration__confetti:nth-child(3n){background:#3b7d43;width:7px;height:10px}
+.celebration__confetti:nth-child(3n + 1){background:#e8ab43;width:6px;height:12px}
+.celebration__copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+.celebration__copy strong{font-family:Sora,'DM Sans',sans-serif;font-size:17px;line-height:1.2;letter-spacing:-.04em}
+.celebration__copy span{font-size:13px;line-height:1.35;font-weight:650;color:#526e45}
+.celebration__close{position:absolute;top:9px;right:9px;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#547252}
+.celebration__close:hover{background:#d6e3bd}
+@keyframes celebration-in{from{opacity:0;transform:translate(-50%,18px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes popper-bounce{0%{transform:scale(.55) rotate(-22deg)}55%{transform:scale(1.2) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes confetti-burst{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rotation))}}
+@media(prefers-reduced-motion:reduce){.celebration__confetti{display:none}.celebration,.celebration__popper{animation:none}}

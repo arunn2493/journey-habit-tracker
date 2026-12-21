@@ -1,5 +1,5 @@
 import { CalendarDays, House, Layers3, UserRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { User } from 'firebase/auth'
 import AccountView from './components/AccountView'
 import DayDetail from './components/DayDetail'
@@ -7,7 +7,8 @@ import HabitsView from './components/HabitsView'
 import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
 import Brand from './components/Brand'
-import { addDays, dateKeyInZone, type Checkin, type Habit } from './lib/dates'
+import CompletionCelebration from './components/CompletionCelebration'
+import { addDays, completesToday, dateKeyInZone, type Checkin, type Habit } from './lib/dates'
 import type { Profile } from './lib/firebase'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -35,16 +36,30 @@ export default function PreviewApp() {
   const [day, setDay] = useState<string | null>(null)
   const [checkins, setCheckins] = useState(sampleCheckins)
   const [formRequest, setFormRequest] = useState<'add' | null>(null)
+  const [celebration, setCelebration] = useState<number | null>(null)
+  const celebrationSequence = useRef(0)
+  const dismissCelebration = useCallback(() => setCelebration(null), [])
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [tab, day])
+  function changeCheckin(id: string, done: boolean) {
+    if (!done) setCelebration(null)
+    else if (completesToday(sampleHabits, checkins, today, id)) {
+      celebrationSequence.current += 1
+      setCelebration(celebrationSequence.current)
+    }
+    setCheckins(previous => done
+      ? [...previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)), { habit_id: id, user_id: 'preview', day: today, completed_at: created }]
+      : previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)))
+  }
   return <div className="app-shell">
     <div className="app-topbar"><Brand onHome={() => { setDay(null); setTab('today') }} /></div>
     <main className="app-main">
-      {day ? <DayDetail day={day} today={today} habits={sampleHabits} checkins={checkins} busyId={null} onCheck={(id, done) => setCheckins(previous => done ? [...previous, { habit_id: id, user_id: 'preview', day: today, completed_at: created }] : previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)))} onBack={() => setDay(null)} />
-        : tab === 'today' ? <TodayView displayName={profile.display_name} habits={sampleHabits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={(id, done) => setCheckins(previous => done ? [...previous, { habit_id: id, user_id: 'preview', day: today, completed_at: created }] : previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)))} />
+      {day ? <DayDetail day={day} today={today} habits={sampleHabits} checkins={checkins} busyId={null} onCheck={changeCheckin} onBack={() => setDay(null)} />
+        : tab === 'today' ? <TodayView displayName={profile.display_name} habits={sampleHabits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={changeCheckin} />
         : tab === 'progress' ? <ProgressView habits={sampleHabits} checkins={checkins} today={today} onDay={setDay} />
         : tab === 'habits' ? <HabitsView uid="preview" habits={sampleHabits} today={today} timeZone={zone} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={previewUser} profile={profile} onRefresh={async () => {}} />}
     </main>
+    {celebration !== null ? <CompletionCelebration key={celebration} name={profile.display_name} aboveNav={!day} onClose={dismissCelebration} /> : null}
     {!day ? <nav className="bottom-nav" aria-label="Main navigation">{([
       ['today', 'Today', House], ['progress', 'Progress', CalendarDays], ['habits', 'Habits', Layers3], ['account', 'Account', UserRound],
     ] as const).map(([id, title, Icon]) => <button type="button" key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); setFormRequest(null) }}><Icon size={22} aria-hidden="true" /><span>{title}</span></button>)}</nav> : null}

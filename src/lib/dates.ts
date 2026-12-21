@@ -109,6 +109,11 @@ export function dayProgress(habits: Habit[], checkins: Checkin[], day: string, t
   return { planned, completedIds, done, total, status }
 }
 
+export function completesToday(habits: Habit[], checkins: Checkin[], today: string, habitId: string): boolean {
+  const { planned, completedIds, done, total } = dayProgress(habits, checkins, today, today)
+  return total > 0 && done === total - 1 && planned.some(habit => habit.id === habitId && !completedIds.has(habitId))
+}
+
 export function formatDate(key: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options }).format(dateFromKey(key))
 }

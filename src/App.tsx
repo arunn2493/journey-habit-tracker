@@ -8,7 +8,8 @@ import HabitsView from './components/HabitsView'
 import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
 import Brand from './components/Brand'
-import type { Checkin, Habit } from './lib/dates'
+import CompletionCelebration from './components/CompletionCelebration'
+import { completesToday, dateKeyInZone, type Checkin, type Habit } from './lib/dates'
 import { auth, firebaseReady, loadProfile, loadRecords, saveProfile, setTodayCheckin, type Profile } from './lib/firebase'
 
 type Tab = 'today' | 'progress' | 'habits' | 'account'
@@ -33,8 +34,11 @@ export default function App() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [celebration, setCelebration] = useState<number | null>(null)
+  const celebrationSequence = useRef(0)
   const history = useRef<Tab[]>([])
   const edgeStart = useRef<{ x: number; y: number } | null>(null)
+  const dismissCelebration = useCallback(() => setCelebration(null), [])
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [tab, selectedDay])
 
@@ -47,7 +51,7 @@ export default function App() {
     setUser(nextUser)
     setVerified(Boolean(nextUser?.emailVerified))
     setAuthReady(true)
-    if (!nextUser) { setProfile(null); setHabits([]); setCheckins([]); setToday(''); setTab('today') }
+    if (!nextUser) { setProfile(null); setHabits([]); setCheckins([]); setToday(''); setTab('today'); setCelebration(null) }
   }), [])
 
   const refresh = useCallback(async () => {
@@ -81,12 +85,21 @@ export default function App() {
 
   async function changeCheckin(id: string, done: boolean) {
     if (!user || !today || busyId) return
+    const shouldCelebrate = done && completesToday(habits, checkins, today, id)
+    if (!done) setCelebration(null)
     setBusyId(id); setError('')
     const oldCheckins = checkins
     setCheckins(previous => done
       ? [...previous.filter(item => !(item.habit_id === id && item.day === today)), { habit_id: id, user_id: user.uid, day: today, completed_at: new Date().toISOString() }]
       : previous.filter(item => !(item.habit_id === id && item.day === today)))
-    try { await setTodayCheckin(user.uid, id, done, today); await refresh() }
+    try {
+      await setTodayCheckin(user.uid, id, done, today)
+      await refresh()
+      if (shouldCelebrate && profile && today === dateKeyInZone(new Date(), profile.time_zone)) {
+        celebrationSequence.current += 1
+        setCelebration(celebrationSequence.current)
+      }
+    }
     catch (cause) { setCheckins(oldCheckins); setError(cause instanceof Error ? cause.message : 'Could not save completion') }
     finally { setBusyId(null) }
   }
@@ -135,6 +148,7 @@ export default function App() {
         : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} today={today} timeZone={profile.time_zone} onRefresh={refresh} onRemoveOptimistic={removeOptimistically} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={user} profile={profile} onRefresh={refresh} />}
     </main>
+    {celebration !== null && profile ? <CompletionCelebration key={celebration} name={profile.display_name} aboveNav={!selectedDay} onClose={dismissCelebration} /> : null}
     {!selectedDay ? <nav className="bottom-nav" aria-label="Main navigation">{tabs.map(({ id, title, Icon }) => <button type="button" key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={22} strokeWidth={tab === id ? 2.5 : 2} aria-hidden="true" /><span>{title}</span></button>)}</nav> : null}
   </div>
 }
