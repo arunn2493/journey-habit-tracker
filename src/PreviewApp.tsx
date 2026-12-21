@@ -6,6 +6,7 @@ import DayDetail from './components/DayDetail'
 import HabitsView from './components/HabitsView'
 import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
+import Brand from './components/Brand'
 import { addDays, dateKeyInZone, type Checkin, type Habit } from './lib/dates'
 import type { Profile } from './lib/firebase'
 
@@ -15,10 +16,10 @@ const yesterday = addDays(today, -1)
 const start = addDays(today, -22)
 const created = new Date().toISOString()
 const sampleHabits: Habit[] = [
-  { id: 'water', user_id: 'preview', name: 'Drink water', start_date: start, removed_on: null, created_at: created, updated_at: created },
-  { id: 'read', user_id: 'preview', name: 'Read for 20 minutes', start_date: start, removed_on: null, created_at: created, updated_at: created },
-  { id: 'exercise', user_id: 'preview', name: 'Exercise', start_date: start, removed_on: null, created_at: created, updated_at: created },
-  { id: 'meditate', user_id: 'preview', name: 'Meditate', start_date: start, removed_on: today, created_at: created, updated_at: created },
+  { id: 'water', user_id: 'preview', name: 'Drink water', emoji: '💧', start_date: start, removed_on: null, created_at: created, updated_at: created },
+  { id: 'read', user_id: 'preview', name: 'Read 20 minutes', emoji: '📖', start_date: start, removed_on: null, created_at: created, updated_at: created },
+  { id: 'exercise', user_id: 'preview', name: 'Move your body', emoji: '🏃', start_date: start, removed_on: null, created_at: created, updated_at: created },
+  { id: 'meditate', user_id: 'preview', name: 'Meditate', emoji: '🧘', start_date: start, removed_on: today, created_at: created, updated_at: created },
 ]
 const sampleCheckins: Checkin[] = [
   { habit_id: 'water', user_id: 'preview', day: today, completed_at: created },
@@ -35,7 +36,7 @@ export default function PreviewApp() {
   const [checkins, setCheckins] = useState(sampleCheckins)
   const [formRequest, setFormRequest] = useState<'add' | null>(null)
   return <div className="app-shell">
-    <div className="app-topbar"><span className="wordmark">Journey<span className="wordmark-swish" /></span></div>
+    <div className="app-topbar"><Brand /></div>
     <main className="app-main">
       {day ? <DayDetail day={day} today={today} habits={sampleHabits} checkins={checkins} onBack={() => setDay(null)} />
         : tab === 'today' ? <TodayView habits={sampleHabits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={(id, done) => setCheckins(previous => done ? [...previous, { habit_id: id, user_id: 'preview', day: today, completed_at: created }] : previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)))} />

@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { deleteUser, EmailAuthProvider, getAuth, reauthenticateWithCredential } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
-import { dateKeyInZone, type Checkin, type Habit } from './dates'
+import { addDays, dateKeyInZone, plannedHabits, type Checkin, type Habit } from './dates'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'setup-required',
@@ -54,24 +54,47 @@ export async function saveProfile(uid: string, displayName: string, timeZone: st
   await updateDoc(userRoot(uid), { display_name: displayName.trim(), time_zone: timeZone, time_zone_mode: mode })
 }
 
-export async function addHabit(uid: string, name: string, startDate: string, today: string): Promise<void> {
+export async function addHabit(uid: string, name: string, emoji: string, weekdays: number[], startDate: string, today: string): Promise<void> {
   const profile = await loadProfile(uid)
   if (today !== dateKeyInZone(new Date(), profile.time_zone)) throw new Error('The date changed. Please try again.')
   const clean = name.trim()
   if (!clean || clean.length > 80) throw new Error('Use a name of 1 to 80 characters')
+  if (!emoji || emoji.length > 16) throw new Error('Choose one emoji')
+  if (!validWeekdays(weekdays)) throw new Error('Choose at least one weekday')
   if (startDate < today) throw new Error('A habit cannot start in the past')
   const reference = doc(habitCollection(uid))
   const now = new Date().toISOString()
-  await setDoc(reference, { name: clean, start_date: startDate, removed_on: null, created_at: now, updated_at: now })
+  await setDoc(reference, { name: clean, emoji, cadence_history: [{ effective_from: startDate, weekdays, changed_on: today }], start_date: startDate, removed_on: null, created_at: now, updated_at: now })
 }
 
-export async function renameHabit(uid: string, id: string, name: string): Promise<void> {
+function validWeekdays(days: number[]): boolean {
+  return days.length > 0 && days.length <= 7 && new Set(days).size === days.length && days.every(day => Number.isInteger(day) && day >= 0 && day <= 6)
+}
+
+export async function updateHabit(uid: string, id: string, name: string, emoji: string, weekdays: number[], today: string): Promise<void> {
+  const profile = await loadProfile(uid)
+  if (today !== dateKeyInZone(new Date(), profile.time_zone)) throw new Error('The date changed. Please try again.')
   const clean = name.trim()
   if (!clean || clean.length > 80) throw new Error('Use a name of 1 to 80 characters')
+  if (!emoji || emoji.length > 16) throw new Error('Choose one emoji')
+  if (!validWeekdays(weekdays)) throw new Error('Choose at least one weekday')
   const reference = doc(habitCollection(uid), id)
   const result = await getDoc(reference)
   if (!result.exists() || result.data().removed_on) throw new Error('Habit not found')
-  await updateDoc(reference, { name: clean, updated_at: new Date().toISOString() })
+  const old = result.data() as Habit
+  const history = old.cadence_history || [{ effective_from: old.start_date, weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: old.start_date }]
+  const previous = history.at(-1)!
+  const changed = previous.weekdays.length !== weekdays.length || previous.weekdays.some(day => !weekdays.includes(day))
+  const nextHistory = [...history]
+  if (changed) {
+    if (old.start_date > today) nextHistory.splice(0, nextHistory.length, { effective_from: old.start_date, weekdays, changed_on: today })
+    else {
+      const revision = { effective_from: addDays(today, 1), weekdays, changed_on: today }
+      if (nextHistory.at(-1)?.effective_from === revision.effective_from) nextHistory[nextHistory.length - 1] = revision
+      else nextHistory.push(revision)
+    }
+  }
+  await updateDoc(reference, { name: clean, emoji, cadence_history: nextHistory, updated_at: new Date().toISOString() })
 }
 
 export async function removeHabit(uid: string, id: string, today: string): Promise<void> {
@@ -91,7 +114,7 @@ export async function setTodayCheckin(uid: string, id: string, done: boolean, to
   if (today !== dateKeyInZone(new Date(), profile.time_zone)) throw new Error('The date changed. Please try again.')
   const habitRef = doc(habitCollection(uid), id)
   const habit = await getDoc(habitRef)
-  if (!habit.exists() || habit.data().start_date > today || (habit.data().removed_on && habit.data().removed_on <= today)) {
+  if (!habit.exists() || !plannedHabits([{ id, user_id: uid, ...habit.data() } as Habit], today).length) {
     throw new Error('Habit is not planned for today')
   }
   const reference = doc(checkinCollection(uid), `${id}_${today}`)

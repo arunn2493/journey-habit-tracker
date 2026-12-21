@@ -5,7 +5,11 @@ import { addDays, dateFromKey, datesInMonth, dayProgress, formatDate, monthKey, 
 
 type Grain = 'week' | 'month' | 'year'
 type Props = { habits: Habit[]; checkins: Checkin[]; today: string; onDay: (day: string) => void }
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+function CompleteStar({ compact = false }: { compact?: boolean }) {
+  return <svg width={compact ? 16 : 25} height={compact ? 16 : 25} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c1.4 6 2.5 7.1 10.5 10.5-8 3.4-9.1 4.5-10.5 10.5C10.1 16.5 9 15.4 1.5 12 9 8.6 10.1 7.5 12 1.5Z" /></svg>
+}
 
 function DayTile({ day, habits, checkins, today, onDay, compact = false }: Props & { day: string; compact?: boolean }) {
   const { status } = dayProgress(habits, checkins, day, today)
@@ -17,7 +21,7 @@ function DayTile({ day, habits, checkins, today, onDay, compact = false }: Props
       aria-label={`${formatDate(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}: ${status === 'complete' ? 'all habits complete' : status === 'partial' ? 'some habits complete' : status === 'missed' ? 'no habits complete' : status === 'empty' ? 'no habits planned' : 'upcoming'}`}
     >
       <span className="day-tile__number">{Number(day.slice(-2))}</span>
-      <span className="day-tile__symbol" aria-hidden="true">{status === 'complete' ? '×' : status === 'partial' ? <span className="partial-mark" /> : status === 'empty' ? <span className="empty-mark" /> : status === 'missed' ? <span className="missed-mark" /> : null}</span>
+      <span className="day-tile__symbol" aria-hidden="true">{status === 'complete' ? <CompleteStar compact={compact} /> : status === 'partial' ? <span className="partial-mark" /> : status === 'empty' ? <span className="empty-mark" /> : status === 'missed' ? <span className="missed-mark" /> : null}</span>
     </button>
   )
 }
@@ -25,7 +29,7 @@ function DayTile({ day, habits, checkins, today, onDay, compact = false }: Props
 function MonthGrid({ month, habits, checkins, today, onDay, compact = false }: Props & { month: string; compact?: boolean }) {
   const dates = datesInMonth(month)
   const firstDay = dateFromKey(dates[0]).getUTCDay()
-  const pad = firstDay === 0 ? 6 : firstDay - 1
+  const pad = firstDay
   return (
     <div className={`month-grid ${compact ? 'month-grid--compact' : ''}`}>
       {weekdays.map(day => <span className="weekday" key={day}>{compact ? day.charAt(0) : day}</span>)}
@@ -70,7 +74,7 @@ export default function ProgressView({ habits, checkins, today, onDay }: Props) 
           return <div className="year-month" key={month}><h3>{formatDate(`${month}-01`, { month: 'long' })}</h3><MonthGrid month={month} habits={habits} checkins={checkins} today={today} onDay={onDay} compact /></div>
         })}</div>
       )}
-      <div className="calendar-legend"><span><b className="legend-x">×</b> All complete</span><span><b className="legend-partial" /> Some complete</span><span><b className="legend-empty" /> No habits</span></div>
+      <div className="calendar-legend"><span><b className="legend-star"><CompleteStar compact /></b> All complete</span><span><b className="legend-partial" /> Some complete</span><span><b className="legend-empty" /> No habits</span></div>
       <p className="calendar-help">Tap a date to see the habits planned for that day.</p>
     </section>
   )

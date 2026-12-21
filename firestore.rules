@@ -33,15 +33,21 @@ service cloud.firestore {
       match /habits/{habitId} {
         allow read: if owner(uid);
         allow create: if owner(uid)
-          && request.resource.data.keys().hasOnly(['name', 'start_date', 'removed_on', 'created_at', 'updated_at'])
-          && request.resource.data.keys().hasAll(['name', 'start_date', 'removed_on', 'created_at', 'updated_at'])
+          && request.resource.data.keys().hasOnly(['name', 'emoji', 'cadence_history', 'start_date', 'removed_on', 'created_at', 'updated_at'])
+          && request.resource.data.keys().hasAll(['name', 'emoji', 'cadence_history', 'start_date', 'removed_on', 'created_at', 'updated_at'])
           && validName(request.resource.data.name)
+          && request.resource.data.get('emoji', '') is string
+          && request.resource.data.get('emoji', '').size() <= 16
+          && request.resource.data.get('cadence_history', []) is list
           && dateKey(request.resource.data.start_date)
           && request.resource.data.removed_on == null;
         allow update: if owner(uid)
           && resource.data.removed_on == null
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'removed_on', 'updated_at'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'emoji', 'cadence_history', 'removed_on', 'updated_at'])
           && validName(request.resource.data.name)
+          && request.resource.data.get('emoji', '') is string
+          && request.resource.data.get('emoji', '').size() <= 16
+          && request.resource.data.get('cadence_history', []) is list
           && (request.resource.data.removed_on == null || dateKey(request.resource.data.removed_on));
         allow delete: if owner(uid);
       }

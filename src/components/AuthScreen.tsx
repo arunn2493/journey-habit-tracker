@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { auth } from '../lib/firebase'
+import Brand from './Brand'
 
 type Mode = 'signin' | 'signup' | 'forgot'
 
@@ -39,9 +40,8 @@ export default function AuthScreen() {
 
   return (
     <main className="auth-shell">
-      <div className="auth-art" aria-hidden="true"><img src="/journey-island.png" alt="" /></div>
       <div className="auth-panel">
-        <div className="wordmark">Journey<span className="wordmark-swish" /></div>
+        <Brand />
         {mode === 'forgot' ? (
           <button className="text-back" onClick={() => { setMode('signin'); setMessage('') }}><ArrowLeft size={20} /> Back to sign in</button>
         ) : null}

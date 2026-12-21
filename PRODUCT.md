@@ -10,30 +10,30 @@ Help individuals show up for daily habits and see their progress at a glance on 
 | --- | --- |
 | Platform | Installable web app for iPhone and Android |
 | Accounts | Open email and password sign-up; each person's data is private |
-| Habits | Daily, done/not done; start today or in the future |
-| Interaction | Press and hold to fill; completion can be undone today |
+| Habits | Done/not done on chosen weekdays; start today or in the future; emoji for each habit |
+| Interaction | Swipe right across the row to fill and complete; swipe left to undo today |
 | History | No backfilling or past-day edits |
-| Progress | Today list; week, month, year calendars; cross only when all planned habits were completed |
-| Day detail | Shows completed and missed habits; removed habits are marked with a dated note |
-| Habit changes | Rename updates names in history; removal leaves prior dates as they were |
-| Empty day | No cross when there were no planned habits |
+| Progress | Today list; Sunday-first week, month, year calendars; star only when all planned habits were completed; partial day uses a half-filled circle |
+| Day detail | Shows completed and missed habits; removed habits and cadence changes have dated notes |
+| Habit changes | Name and emoji update history; schedule changes start tomorrow; removal leaves prior dates as they were |
+| Empty day | No star when there were no planned habits |
 | Time zone | Follow device by default; manual override; existing recorded dates stay put |
-| Visual direction | Modern, sleek, vibrant interpretation of the supplied Dribbble reference |
+| Visual direction | Design A's warm sage, orange and green; Design B's simple path toward a goal logo |
 | Repository | Public source code; private user data |
 | Island | Defer the growing island reward system |
 
 ## V1 journey
 
-Sign up → verify email → add a habit → hold to complete it today → inspect week/month/year crosses → tap a date for detail → rename or remove a habit in Habits → manage account settings.
+Sign up → verify email → add a habit with weekday schedule and emoji → swipe to complete it today → inspect week/month/year stars → tap a date for detail → edit or remove a habit in Habits → manage account settings.
 
 ## Decisions to revisit with users
 
 - Final public name; “Journey” is already used by another habit product.
-- Scheduling beyond daily habits.
-- Whether partial progress needs richer visual treatment.
+- More flexible schedules beyond chosen weekdays.
+- Whether the half-filled partial-day mark is clear to users.
 - Whether a growing island adds value after the core loop is useful.
 - Whether to add reminders, export, or an offline mode.
 
 ## Learning loop
 
-Before adding features, observe a small group using v1. Ask whether they can add a habit, complete one, understand the cross marks, and recover from a missed day. Record what they actually do and what they expected; use that evidence to prioritize the next release.
+Before adding features, observe a small group using v1. Ask whether they can add a habit, complete one, understand the star and partial marks, and recover from a missed day. Record what they actually do and what they expected; use that evidence to prioritize the next release.

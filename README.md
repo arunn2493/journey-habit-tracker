@@ -6,13 +6,13 @@ Journey is a mobile-first web app for daily habits. The name is a working title.
 
 - Email and password accounts with verified email and password reset
 - Private, account-owned habits and progress that sync across devices
-- Add a daily habit starting today or on a future date; rename or remove it
-- Hold to fill a habit's completion control; undo a completion on the same day
-- Week, month, and year calendars with a cross on dates when every planned habit was completed
-- Read-only day detail for past dates, including a note for habits removed later
+- Add a habit starting today or on a future date, choose weekdays and an emoji, then edit or remove it
+- Swipe a habit row right to complete it; swipe left to undo on the same day
+- Sunday-first week, month, and year calendars with a star when every planned habit was completed
+- Read-only day detail for past dates, including dated notes for removed habits and schedule changes
 - Device time zone by default, with a manual override
 
-The growing island, rest days, backfilling, and non-daily schedules are outside v1.
+The growing island, rest days, and backfilling are outside v1.
 
 ## Run locally
 
@@ -27,10 +27,10 @@ For visual review only, a local development build supports `/?preview=1` with in
 
 ## Data model
 
-Each account owns a profile document at `users/{uid}`, habits at `users/{uid}/habits/{habitId}`, and check-ins at `users/{uid}/checkins/{habitId}_{YYYY-MM-DD}`. Removed habits retain their documents, so earlier calendar dates remain explainable. A rename updates the name shown in all historical views.
+Each account owns a profile document at `users/{uid}`, habits at `users/{uid}/habits/{habitId}`, and check-ins at `users/{uid}/checkins/{habitId}_{YYYY-MM-DD}`. A habit's `cadence_history` records weekday revisions with an effective date. Schedule edits take effect tomorrow, and removed habits retain their documents, so earlier calendar dates remain explainable. A rename or emoji edit updates all historical views.
 
 The browser blocks edits to past dates and validates that a check-in uses the current date in the selected time zone. Firestore rules enforce account ownership and email verification. Direct API access by a signed-in user can still alter their own historical records; a server-enforced date lock is a candidate for a later release.
 
 ## Deployment
 
-The app is a static Vite build. The Sites manifest in `.openai/hosting.json` points to `dist/`. Add the production Site domain to Firebase Authentication's authorized domains before inviting users.
+The app is a static Vite build suitable for Vercel Hobby. Set the four `VITE_FIREBASE_*` variables from `.env.example` in Vercel, then add `habits.utopiaa.net` as a custom domain. Create only the `habits` CNAME record in GoDaddy using the target Vercel provides. Add `habits.utopiaa.net` to Firebase Authentication's authorized domains before inviting users.

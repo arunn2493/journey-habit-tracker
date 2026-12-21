@@ -2,11 +2,22 @@ export type Habit = {
   id: string
   user_id: string
   name: string
+  emoji?: string
+  cadence_history?: CadenceRevision[]
   start_date: string
   removed_on: string | null
   created_at: string
   updated_at: string
 }
+
+export type CadenceRevision = {
+  effective_from: string
+  weekdays: number[]
+  changed_on: string
+}
+
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
+export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 
 export type Checkin = {
   habit_id: string
@@ -50,7 +61,7 @@ export function shiftMonth(key: string, months: number): string {
 
 export function startOfWeek(key: string): string {
   const day = dateFromKey(key).getUTCDay()
-  return addDays(key, -(day === 0 ? 6 : day - 1))
+  return addDays(key, -day)
 }
 
 export function datesInMonth(month: string): string[] {
@@ -60,7 +71,29 @@ export function datesInMonth(month: string): string[] {
 }
 
 export function plannedHabits(habits: Habit[], day: string): Habit[] {
-  return habits.filter(habit => habit.start_date <= day && (!habit.removed_on || day < habit.removed_on))
+  const weekday = dateFromKey(day).getUTCDay()
+  return habits.filter(habit => {
+    if (habit.start_date > day || (habit.removed_on && day >= habit.removed_on)) return false
+    return cadenceOn(habit, day).includes(weekday)
+  })
+}
+
+export function cadenceOn(habit: Habit, day: string): number[] {
+  const revisions = habit.cadence_history || []
+  let selected = EVERY_DAY
+  for (const revision of revisions) {
+    if (revision.effective_from <= day) selected = revision.weekdays
+  }
+  return selected
+}
+
+export function cadenceChanges(habit: Habit): CadenceRevision[] {
+  return (habit.cadence_history || []).filter((_, index) => index > 0)
+}
+
+export function describeWeekdays(weekdays: number[]): string {
+  if (weekdays.length === 7) return 'every day'
+  return weekdays.map(day => WEEKDAYS[day]).join(', ')
 }
 
 export function dayProgress(habits: Habit[], checkins: Checkin[], day: string, today: string) {

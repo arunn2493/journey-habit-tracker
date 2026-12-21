@@ -7,6 +7,7 @@ import DayDetail from './components/DayDetail'
 import HabitsView from './components/HabitsView'
 import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
+import Brand from './components/Brand'
 import type { Checkin, Habit } from './lib/dates'
 import { auth, firebaseReady, loadProfile, loadRecords, saveProfile, setTodayCheckin, type Profile } from './lib/firebase'
 
@@ -81,14 +82,14 @@ export default function App() {
     finally { setBusyId(null) }
   }
 
-  if (!firebaseReady) return <div className="launch-screen"><span className="wordmark">Journey</span><span>App setup is in progress.</span></div>
-  if (!authReady) return <div className="launch-screen"><span className="wordmark">Journey</span><span>Loading your journey…</span></div>
+  if (!firebaseReady) return <div className="launch-screen"><Brand /><span>App setup is in progress.</span></div>
+  if (!authReady) return <div className="launch-screen"><Brand /><span>Loading your journey…</span></div>
   if (!user) return <AuthScreen />
   if (!verified) return <VerifyEmail user={user} onVerified={() => setVerified(true)} />
-  if (loading || !profile || !today) return <div className="launch-screen"><span className="wordmark">Journey</span><span>{loading ? 'Getting your habits ready…' : 'Could not load your habits.'}</span>{error ? <p role="alert">{error}</p> : null}{!loading ? <button className="primary-button" onClick={() => { setError(''); setLoading(true); refresh().catch(cause => setError(cause instanceof Error ? cause.message : 'Could not load your account')).finally(() => setLoading(false)) }}>Retry</button> : null}</div>
+  if (loading || !profile || !today) return <div className="launch-screen"><Brand /><span>{loading ? 'Getting your habits ready…' : 'Could not load your habits.'}</span>{error ? <p role="alert">{error}</p> : null}{!loading ? <button className="primary-button" onClick={() => { setError(''); setLoading(true); refresh().catch(cause => setError(cause instanceof Error ? cause.message : 'Could not load your account')).finally(() => setLoading(false)) }}>Retry</button> : null}</div>
 
   return <div className="app-shell">
-    <div className="app-topbar"><span className="wordmark">Journey<span className="wordmark-swish" /></span></div>
+    <div className="app-topbar"><Brand /></div>
     <main className="app-main">
       {error ? <div className="error-banner" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(''); refresh().catch(() => setError('Could not sync your latest progress.')) }}>Retry</button></div> : null}
       {selectedDay ? <DayDetail day={selectedDay} today={today} habits={habits} checkins={checkins} onBack={() => setSelectedDay(null)} />
@@ -116,5 +117,5 @@ function VerifyEmail({ user, onVerified }: { user: User; onVerified: () => void 
     catch (cause) { setMessage(cause instanceof Error ? cause.message : 'Could not resend email') }
     finally { setBusy(false) }
   }
-  return <main className="auth-shell"><div className="auth-art"><img src="/journey-island.png" alt="" /></div><div className="auth-panel verify-panel"><span className="wordmark">Journey<span className="wordmark-swish" /></span><MailCheck size={42} color="#1236ea" /><h1>Check your email.</h1><p className="auth-intro">We sent a verification link to <strong>{user.email}</strong>. Open it, then come back here.</p><div className="form-stack"><button className="primary-button" onClick={check} disabled={busy}>I verified my email</button><button className="outline-button" onClick={resend} disabled={busy}>Resend email</button><button className="inline-link" onClick={() => signOut(auth)}>Use a different account</button>{message ? <p role="status" className="form-message">{message}</p> : null}</div></div></main>
+  return <main className="auth-shell"><div className="auth-panel verify-panel"><Brand /><MailCheck size={42} color="#315D38" /><h1>Check your email.</h1><p className="auth-intro">We sent a verification link to <strong>{user.email}</strong>. Open it, then come back here.</p><div className="form-stack"><button className="primary-button" onClick={check} disabled={busy}>I verified my email</button><button className="outline-button" onClick={resend} disabled={busy}>Resend email</button><button className="inline-link" onClick={() => signOut(auth)}>Use a different account</button>{message ? <p role="status" className="form-message">{message}</p> : null}</div></div></main>
 }
