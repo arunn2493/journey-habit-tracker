@@ -1,0 +1,13 @@
+{
+  "name": "Journey Habit Tracker",
+  "short_name": "Journey",
+  "description": "A vibrant place to track your daily habits.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8faff",
+  "theme_color": "#1236ea",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

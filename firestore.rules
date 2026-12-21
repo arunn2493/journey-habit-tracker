@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+    function dateKey(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    function validName(value) {
+      return value is string && value.size() > 0 && value.size() <= 80;
+    }
+    match /users/{uid} {
+      allow get: if owner(uid);
+      allow list: if false;
+      allow create: if owner(uid)
+        && request.resource.data.keys().hasOnly(['display_name', 'time_zone', 'time_zone_mode', 'created_at'])
+        && request.resource.data.keys().hasAll(['display_name', 'time_zone', 'time_zone_mode', 'created_at'])
+        && request.resource.data.display_name is string
+        && request.resource.data.display_name.size() <= 80
+        && request.resource.data.time_zone is string
+        && request.resource.data.time_zone_mode in ['auto', 'manual'];
+      allow update: if owner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name', 'time_zone', 'time_zone_mode'])
+        && request.resource.data.display_name is string
+        && request.resource.data.display_name.size() <= 80
+        && request.resource.data.time_zone is string
+        && request.resource.data.time_zone_mode in ['auto', 'manual'];
+      allow delete: if owner(uid);
+
+      match /habits/{habitId} {
+        allow read: if owner(uid);
+        allow create: if owner(uid)
+          && request.resource.data.keys().hasOnly(['name', 'start_date', 'removed_on', 'created_at', 'updated_at'])
+          && request.resource.data.keys().hasAll(['name', 'start_date', 'removed_on', 'created_at', 'updated_at'])
+          && validName(request.resource.data.name)
+          && dateKey(request.resource.data.start_date)
+          && request.resource.data.removed_on == null;
+        allow update: if owner(uid)
+          && resource.data.removed_on == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'removed_on', 'updated_at'])
+          && validName(request.resource.data.name)
+          && (request.resource.data.removed_on == null || dateKey(request.resource.data.removed_on));
+        allow delete: if owner(uid);
+      }
+
+      match /checkins/{checkinId} {
+        allow read: if owner(uid);
+        allow create: if owner(uid)
+          && request.resource.data.keys().hasOnly(['habit_id', 'day', 'completed_at'])
+          && request.resource.data.keys().hasAll(['habit_id', 'day', 'completed_at'])
+          && request.resource.data.habit_id is string
+          && dateKey(request.resource.data.day)
+          && checkinId == request.resource.data.habit_id + '_' + request.resource.data.day
+          && exists(/databases/$(database)/documents/users/$(uid)/habits/$(request.resource.data.habit_id))
+          && get(/databases/$(database)/documents/users/$(uid)/habits/$(request.resource.data.habit_id)).data.start_date <= request.resource.data.day
+          && (get(/databases/$(database)/documents/users/$(uid)/habits/$(request.resource.data.habit_id)).data.removed_on == null ||
+            get(/databases/$(database)/documents/users/$(uid)/habits/$(request.resource.data.habit_id)).data.removed_on > request.resource.data.day);
+        allow update: if false;
+        allow delete: if owner(uid);
+      }
+    }
+  }
+}

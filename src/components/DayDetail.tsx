@@ -1,0 +1,30 @@
+import { ArrowLeft, Check } from 'lucide-react'
+import type { Checkin, Habit } from '../lib/dates'
+import { dayProgress, formatDate, friendlyDate } from '../lib/dates'
+
+type Props = { day: string; today: string; habits: Habit[]; checkins: Checkin[]; onBack: () => void }
+
+export default function DayDetail({ day, today, habits, checkins, onBack }: Props) {
+  const { planned, completedIds, done, total, status } = dayProgress(habits, checkins, day, today)
+  const completed = planned.filter(habit => completedIds.has(habit.id))
+  const remaining = planned.filter(habit => !completedIds.has(habit.id))
+  const future = day > today
+  const removed = planned.filter(habit => habit.removed_on)
+  return (
+    <section className="screen day-detail-screen">
+      <button type="button" className="text-back" onClick={onBack}><ArrowLeft size={21} /> Back to progress</button>
+      <p className="eyebrow">{formatDate(day, { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}</p>
+      <h1>{future ? 'Coming up' : status === 'complete' ? 'A day to remember.' : 'Day detail'}</h1>
+      <p className="detail-subtitle">{friendlyDate(day)} · {total ? `${done} of ${total} complete` : 'No habits planned'}</p>
+      {total === 0 ? <div className="empty-state"><span className="empty-state__mark">✳</span><h3>No habits planned</h3><p>This date does not count toward a complete day.</p></div> : null}
+      {completed.length ? <div className="detail-group"><h2>Completed ({completed.length})</h2>{completed.map(habit => <HabitDetailRow key={habit.id} habit={habit} done />)}</div> : null}
+      {remaining.length ? <div className="detail-group"><h2>{future ? 'Planned' : 'Missed'} ({remaining.length})</h2>{remaining.map(habit => <HabitDetailRow key={habit.id} habit={habit} done={false} />)}</div> : null}
+      {removed.length ? <div className="removed-notes">{removed.map(habit => <p key={habit.id}>* {habit.name} removed on {formatDate(habit.removed_on!, { month: 'short', day: 'numeric', year: 'numeric' })}.</p>)}</div> : null}
+      {!future && day < today ? <p className="history-note">Past dates are view only.</p> : null}
+    </section>
+  )
+}
+
+function HabitDetailRow({ habit, done }: { habit: Habit; done: boolean }) {
+  return <div className="detail-row"><span className={`detail-mark ${done ? 'detail-mark--done' : ''}`} aria-hidden="true">{done ? <Check size={22} strokeWidth={3.2} /> : null}</span><strong>{habit.name}{habit.removed_on ? <sup>*</sup> : null}</strong></div>
+}
