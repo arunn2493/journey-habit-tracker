@@ -33,4 +33,6 @@ The browser blocks edits to past dates and validates that a check-in uses the cu
 
 ## Deployment
 
-The app is a static Vite build suitable for Vercel Hobby. Set the four `VITE_FIREBASE_*` variables from `.env.example` in Vercel, then add `habits.utopiaa.net` as a custom domain. Create only the `habits` CNAME record in GoDaddy using the target Vercel provides. Add `habits.utopiaa.net` to Firebase Authentication's authorized domains before inviting users.
+The public app is deployed on Vercel Hobby at [habits.utopiaa.net](https://habits.utopiaa.net). Vercel builds the `main` branch automatically. The four `VITE_FIREBASE_*` settings are configured for Production and Preview. GoDaddy has a `habits` CNAME pointing to Vercel; the apex site and its DNS records are untouched. `habits.utopiaa.net` is in Firebase Authentication's authorized domains.
+
+To deploy a copy, set the four `VITE_FIREBASE_*` variables from `.env.example` in Vercel and publish the matching `firestore.rules` to your Firebase project before inviting users.

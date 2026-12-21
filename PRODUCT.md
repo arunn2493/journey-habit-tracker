@@ -20,6 +20,7 @@ Help individuals show up for daily habits and see their progress at a glance on 
 | Time zone | Follow device by default; manual override; existing recorded dates stay put |
 | Visual direction | Design A's warm sage, orange and green; Design B's simple path toward a goal logo |
 | Repository | Public source code; private user data |
+| Launch | Vercel Hobby at habits.utopiaa.net; GoDaddy `habits` CNAME; apex website unchanged |
 | Island | Defer the growing island reward system |
 
 ## V1 journey
