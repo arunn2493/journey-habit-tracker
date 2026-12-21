@@ -53,6 +53,21 @@ export function addDays(key: string, days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
+export function isScheduledDate(key: string, weekdays: number[], earliest: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || key < earliest) return false
+  const date = dateFromKey(key)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === key && weekdays.includes(date.getUTCDay())
+}
+
+export function nextScheduledDate(start: string, weekdays: number[]): string | null {
+  if (!weekdays.length) return null
+  for (let offset = 0; offset < 7; offset += 1) {
+    const key = addDays(start, offset)
+    if (weekdays.includes(dateFromKey(key).getUTCDay())) return key
+  }
+  return null
+}
+
 export function monthKey(key: string): string {
   return key.slice(0, 7)
 }

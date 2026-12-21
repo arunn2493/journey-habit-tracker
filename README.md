@@ -28,7 +28,7 @@ For visual review only, a local development build supports `/?preview=1` with in
 
 ## Data model
 
-Each account owns a profile document at `users/{uid}`, habits at `users/{uid}/habits/{habitId}`, and check-ins at `users/{uid}/checkins/{habitId}_{YYYY-MM-DD}`. A habit's `cadence_history` records weekday revisions with an effective date. Schedule edits take effect tomorrow, and removed habits retain their documents, so earlier calendar dates remain explainable. A rename or emoji edit updates all historical views.
+Each account owns a profile document at `users/{uid}`, habits at `users/{uid}/habits/{habitId}`, and check-ins at `users/{uid}/checkins/{habitId}_{YYYY-MM-DD}`. A habit's `cadence_history` records weekday revisions with an effective date. Schedule edits require a chosen date from tomorrow onward that falls on a selected tracking weekday. A later edit replaces any pending schedule change while preserving earlier dates. Removed habits retain their documents, so earlier calendar dates remain explainable. A rename or emoji edit updates all historical views.
 
 The browser blocks edits to past dates and validates that a check-in uses the current date in the selected time zone. Firestore rules enforce account ownership and email verification. Direct API access by a signed-in user can still alter their own historical records; a server-enforced date lock is a candidate for a later release. Existing password accounts are retained in Firebase, but the app now requires Google sign-in. If Google creates a different user ID or reports an account collision, the old habits require manual recovery.
 

@@ -18,7 +18,7 @@ Help individuals show up for daily habits and see their progress at a glance on 
 | Celebration | Completing the final planned habit today, from Today or Day Details, shows a short party-popper message; undoing and re-completing can show it again; reduced-motion users see the message without confetti movement |
 | Day detail | Shows completed and missed habits; today's boxes can be checked or unchecked; past dates are view only; one date heading sits above the title; removed habits and cadence changes have dated notes |
 | Navigation | Journey wordmark opens Today; a rightward swipe from the left edge goes back on nested views and returns to the prior tab |
-| Habit changes | Name and emoji update history; schedule changes start tomorrow; removal leaves prior dates as they were |
+| Habit changes | Name and emoji update history; a changed schedule starts on a user-chosen day from tomorrow onward that matches a selected weekday; pending schedule edits replace the prior pending change; removal leaves prior dates as they were |
 | Empty day | No star when there were no planned habits |
 | Time zone | Follow device by default; manual override; existing recorded dates stay put |
 | Visual direction | Design A's warm sage, orange and green; Design B's simple path toward a goal logo |
