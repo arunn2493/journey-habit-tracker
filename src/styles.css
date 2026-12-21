@@ -330,8 +330,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .app-shell{touch-action:pan-y}
 .brand-button{border:0;background:transparent;padding:0;text-align:left}
 .brand-button:hover{opacity:.78}
-.detail-undo{cursor:pointer;flex:none}
-.detail-undo:hover{background:#437c4a}
+.detail-toggle{cursor:pointer;flex:none;touch-action:manipulation}
+.detail-toggle:not(.detail-mark--done){background:#f8f6e9;color:#315f39}
+.detail-toggle:hover{box-shadow:0 0 0 3px #8dab7e80}
 .day-tile{aspect-ratio:1/1.16;min-height:0;align-self:stretch;width:100%}
 .day-tile__symbol{height:29px;flex:none}
 .month-grid--compact .day-tile{aspect-ratio:1/1.16;min-height:0}

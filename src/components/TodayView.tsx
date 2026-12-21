@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import type { Checkin, Habit } from '../lib/dates'
-import { dayProgress, formatDate } from '../lib/dates'
+import { dayProgress, formatDayHeading } from '../lib/dates'
 import SwipeHabitRow from './SwipeHabitRow'
 
 type Props = {
@@ -27,7 +27,7 @@ export default function TodayView({ displayName, habits, checkins, today, busyId
   return (
     <section className="screen today-screen">
       <header className="today-hero">
-        <p className="eyebrow">{formatDate(today, { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}</p>
+        <p className="eyebrow">{formatDayHeading(today)}</p>
         <h1>{name ? `Hello, ${name}.` : 'Hello there.'}</h1>
         <p className="today-encouragement">{encouragement}</p>
         <p className="today-progress-copy">{total ? `${done} of ${total} complete` : 'Your journey starts here'}</p>

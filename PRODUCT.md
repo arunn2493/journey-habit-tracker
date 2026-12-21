@@ -15,7 +15,7 @@ Help individuals show up for daily habits and see their progress at a glance on 
 | History | No backfilling or past-day edits |
 | Progress | Today list; Sunday-first week, month, year calendars; star only when all planned habits were completed; partial day uses a half-filled circle |
 | Personalization | Today greets people with their saved display name and gives a short message suited to their progress that day |
-| Day detail | Shows completed and missed habits; today's completions can be undone; removed habits and cadence changes have dated notes |
+| Day detail | Shows completed and missed habits; today's boxes can be checked or unchecked; past dates are view only; one date heading sits above the title; removed habits and cadence changes have dated notes |
 | Navigation | Journey wordmark opens Today; a rightward swipe from the left edge goes back on nested views and returns to the prior tab |
 | Habit changes | Name and emoji update history; schedule changes start tomorrow; removal leaves prior dates as they were |
 | Empty day | No star when there were no planned habits |

@@ -43,6 +43,10 @@ export function dateFromKey(key: string): Date {
   return new Date(`${key}T12:00:00Z`)
 }
 
+export function formatDayHeading(key: string): string {
+  return formatDate(key, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()
+}
+
 export function addDays(key: string, days: number): string {
   const date = dateFromKey(key)
   date.setUTCDate(date.getUTCDate() + days)
