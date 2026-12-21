@@ -1,8 +1,9 @@
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, History, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Habit } from '../lib/dates'
-import { EVERY_DAY, WEEKDAYS, addDays, cadenceOn, describeWeekdays, formatDate, isScheduledDate, nextScheduledDate } from '../lib/dates'
+import { EVERY_DAY, WEEKDAYS, addDays, cadenceChanges, cadenceOn, describeWeekdays, formatDate, isScheduledDate, nextScheduledDate, sameWeekdays } from '../lib/dates'
 import { addHabit, removeHabit, updateHabit } from '../lib/firebase'
+import ScheduleHistory from './ScheduleHistory'
 
 const EMOJIS = '💧 📚 🏃 🧘 💪 🚶 🚴 🏊 🏋️ 🧎 🧠 ✍️ 📝 🎨 🎵 🎹 🎸 🎧 📖 🗣️ 🌱 🌿 🪴 ☀️ 🌅 🌙 😴 🛏️ 🚿 🪥 🧹 🧺 🍎 🥦 🥗 🍳 🥤 ☕ 🍵 🥛 💊 🩺 ❤️ 🫶 🙏 😊 😌 🐕 🐈 🐾 👨‍👩‍👧 💬 📞 💌 💻 📵 ⏰ 🎯 ✅ 🧩 ♟️ 💰 💸 🧾 🛒 👩‍🍳 🍲 🌍 ♻️ 🚗 🚌 🏡 🕯️ 🧴 🧘‍♀️ 🤸 🥊 🏀 ⚽ 🏸 🏓 🥾 🏕️ 🌻 🎬 📷 🧵'.split(' ')
 
@@ -18,13 +19,13 @@ export default function HabitsView({ uid, habits, today, timeZone, onRefresh, on
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [removeTarget, setRemoveTarget] = useState<Habit | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const active = habits.filter(habit => !habit.removed_on)
   const removed = habits.filter(habit => habit.removed_on)
   const editingHabit = editing && editing !== 'add' ? editing : null
-  const savedRevision = editingHabit?.cadence_history?.at(-1)
-  const pendingRevision = editingHabit && (editingHabit.cadence_history?.length || 0) > 1 && savedRevision && savedRevision.effective_from > today ? savedRevision : null
-  const savedWeekdays = savedRevision?.weekdays || (editingHabit ? cadenceOn(editingHabit, today) : EVERY_DAY)
+  const pendingRevision = editingHabit ? cadenceChanges(editingHabit).find(revision => revision.effective_from > today) : null
+  const savedWeekdays = pendingRevision?.weekdays || (editingHabit ? cadenceOn(editingHabit, editingHabit.start_date > today ? editingHabit.start_date : today) : EVERY_DAY)
   const scheduleChanged = Boolean(editingHabit && (
     weekdays.length !== savedWeekdays.length || weekdays.some(day => !savedWeekdays.includes(day)) ||
     (pendingRevision && effectiveDate !== pendingRevision.effective_from)
@@ -34,15 +35,16 @@ export default function HabitsView({ uid, habits, today, timeZone, onRefresh, on
   const suggestedDate = scheduleChanged ? nextScheduledDate(effectiveDate >= earliestEffective ? effectiveDate : earliestEffective, weekdays) : null
 
   function openAdd() {
-    setEditing('add'); setName(''); setEmoji('💧'); setWeekdays(EVERY_DAY); setStartDate(today); setEffectiveDate(''); setError(''); onClearRequest()
+    setEditing('add'); setHistoryOpen(false); setName(''); setEmoji('💧'); setWeekdays(EVERY_DAY); setStartDate(today); setEffectiveDate(''); setError(''); onClearRequest()
   }
   function openEdit(habit: Habit) {
-    const latest = habit.cadence_history?.at(-1)
-    setEditing(habit); setName(habit.name); setEmoji(habit.emoji || '✨'); setWeekdays(latest?.weekdays || cadenceOn(habit, today)); setEffectiveDate((habit.cadence_history?.length || 0) > 1 && latest && latest.effective_from > today ? latest.effective_from : ''); setError(''); onClearRequest()
+    const next = cadenceChanges(habit).find(revision => revision.effective_from > today)
+    setEditing(habit); setHistoryOpen(false); setName(habit.name); setEmoji(habit.emoji || '✨'); setWeekdays(next?.weekdays || cadenceOn(habit, habit.start_date > today ? habit.start_date : today)); setEffectiveDate(next?.effective_from || ''); setError(''); onClearRequest()
   }
   useEffect(() => {
     if (formRequest === 'add') {
       setEditing('add')
+      setHistoryOpen(false)
       setName('')
       setEmoji('💧')
       setWeekdays(EVERY_DAY)
@@ -54,10 +56,10 @@ export default function HabitsView({ uid, habits, today, timeZone, onRefresh, on
   }, [formRequest, today, onClearRequest])
 
   useEffect(() => {
-    const back = () => { setRemoveTarget(null); setEditing(null); onClearRequest() }
+    const back = () => { if (historyOpen) setHistoryOpen(false); else { setRemoveTarget(null); setEditing(null); onClearRequest() } }
     window.addEventListener('journey:back', back)
     return () => window.removeEventListener('journey:back', back)
-  }, [onClearRequest])
+  }, [historyOpen, onClearRequest])
 
   async function save(event: React.FormEvent) {
     event.preventDefault()
@@ -69,6 +71,7 @@ export default function HabitsView({ uid, habits, today, timeZone, onRefresh, on
       else await updateHabit(uid, editing.id, name, emoji, weekdays, effectiveDate, today)
       await onRefresh()
       setEditing(null)
+      setHistoryOpen(false)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save habit') }
     finally { setBusy(false) }
   }
@@ -82,6 +85,8 @@ export default function HabitsView({ uid, habits, today, timeZone, onRefresh, on
     catch (cause) { rollback(); setError(cause instanceof Error ? cause.message : 'Could not remove habit') }
     finally { setBusy(false) }
   }
+
+  if (editingHabit && historyOpen) return <ScheduleHistory habit={editingHabit} today={today} onBack={() => setHistoryOpen(false)} />
 
   if (editing) return (
     <section className="screen habit-form-screen">
@@ -99,6 +104,7 @@ export default function HabitsView({ uid, habits, today, timeZone, onRefresh, on
         </> : null}
         {error ? <p role="alert" className="form-message form-message--error">{error}</p> : null}
         <button className="primary-button" type="submit" disabled={busy || !validEffective || weekdays.length === 0}>{busy ? 'Saving…' : 'Save habit'}</button>
+        {editingHabit ? <button className="schedule-history-link" type="button" onClick={() => setHistoryOpen(true)}><History size={19} /> View schedule history</button> : null}
         {editing !== 'add' ? <button className="danger-text-button" type="button" onClick={() => setRemoveTarget(editing)}><Trash2 size={18} /> Remove habit</button> : null}
       </form>
       {removeTarget ? <div className="modal-backdrop" role="presentation"><div className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="remove-title"><h2 id="remove-title">Remove {removeTarget.name}?</h2><p>It will stop appearing from today. Your past progress will stay in the calendar.</p>{error ? <p role="alert" className="form-message form-message--error">{error}</p> : null}<div className="dialog-actions"><button className="outline-button" onClick={() => setRemoveTarget(null)} disabled={busy}>Cancel</button><button className="danger-button" onClick={remove} disabled={busy}>{busy ? 'Removing…' : 'Remove habit'}</button></div></div></div> : null}
@@ -110,9 +116,9 @@ export default function HabitsView({ uid, habits, today, timeZone, onRefresh, on
       <div className="habits-head"><h1>Habits</h1><p>Make room for the routines that matter.</p></div>
       {error ? <p role="alert" className="form-message form-message--error">{error}</p> : null}
       {active.length ? <div className="manage-list">{active.map(habit => {
-        const latest = habit.cadence_history?.at(-1)
-        const pending = (habit.cadence_history?.length || 0) > 1 && latest && latest.effective_from > today ? latest : null
-        return <div className="manage-row" key={habit.id}><span className="habit-emoji">{habit.emoji || '✨'}</span><div><strong>{habit.name}</strong><span>{habit.start_date > today ? `Starts ${formatDate(habit.start_date, { month: 'short', day: 'numeric' })} · ` : ''}{describeWeekdays(cadenceOn(habit, habit.start_date > today ? habit.start_date : today))}</span>{pending ? <span>From {formatDate(pending.effective_from, { month: 'short', day: 'numeric' })}: {describeWeekdays(pending.weekdays)}</span> : null}</div><button type="button" className="icon-button" aria-label={`Edit ${habit.name}`} onClick={() => openEdit(habit)}><Pencil size={21} /></button></div>
+        const current = cadenceOn(habit, habit.start_date > today ? habit.start_date : today)
+        const next = cadenceChanges(habit).find(revision => revision.effective_from > today && !sameWeekdays(current, revision.weekdays))
+        return <div className="manage-row" key={habit.id}><span className="habit-emoji">{habit.emoji || '✨'}</span><div><strong>{habit.name}</strong><span>{habit.start_date > today ? `Starts ${formatDate(habit.start_date, { month: 'short', day: 'numeric' })} · ` : ''}{describeWeekdays(current)}</span>{next ? <span>Changes {formatDate(next.effective_from, { month: 'short', day: 'numeric' })} to {describeWeekdays(next.weekdays)}</span> : null}</div><button type="button" className="icon-button" aria-label={`Edit ${habit.name}`} onClick={() => openEdit(habit)}><Pencil size={21} /></button></div>
       })}</div> : <div className="empty-state"><span className="empty-state__mark">✳</span><h3>No active habits yet</h3><p>Add one to begin your journey.</p></div>}
       <button type="button" className="primary-button add-habit-wide" onClick={openAdd}><Plus size={23} /> Add habit</button>
       {removed.length ? <div className="removed-habits"><h2>Past habits</h2>{removed.map(habit => <div className="past-habit" key={habit.id}><strong>{habit.emoji || '✨'} {habit.name}</strong><span>Removed {formatDate(habit.removed_on!, { month: 'short', day: 'numeric', year: 'numeric' })}</span></div>)}</div> : null}

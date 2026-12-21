@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { deleteUser, getAuth, GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
-import { addDays, dateKeyInZone, isScheduledDate, type Checkin, type Habit } from './dates'
+import { addDays, cadenceChanges, cadenceOn, dateKeyInZone, isScheduledDate, sameWeekdays, type Checkin, type Habit } from './dates'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'setup-required',
@@ -83,9 +83,9 @@ export async function updateHabit(uid: string, id: string, name: string, emoji: 
   if (!result.exists() || result.data().removed_on) throw new Error('Habit not found')
   const old = result.data() as Habit
   const history = old.cadence_history || [{ effective_from: old.start_date, weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: old.start_date }]
-  const previous = history.at(-1)!
-  const pending = history.length > 1 && previous.effective_from > today ? previous : null
-  const changed = previous.weekdays.length !== weekdays.length || previous.weekdays.some(day => !weekdays.includes(day)) || (pending !== null && pending.effective_from !== effectiveDate)
+  const pending = cadenceChanges(old).find(revision => revision.effective_from > today)
+  const savedWeekdays = pending?.weekdays || cadenceOn(old, old.start_date > today ? old.start_date : today)
+  const changed = !sameWeekdays(savedWeekdays, weekdays) || (pending !== undefined && pending.effective_from !== effectiveDate)
   const nextHistory = [...history]
   if (changed) {
     const earliest = old.start_date > today ? old.start_date : addDays(today, 1)
@@ -95,7 +95,7 @@ export async function updateHabit(uid: string, id: string, name: string, emoji: 
     nextHistory.splice(0, nextHistory.length, ...retained)
     if (old.start_date > today && effectiveDate === old.start_date) {
       nextHistory[0] = { effective_from: old.start_date, weekdays, changed_on: today }
-    } else if (baseline.weekdays.length !== weekdays.length || baseline.weekdays.some(day => !weekdays.includes(day))) {
+    } else if (!sameWeekdays(baseline.weekdays, weekdays)) {
       nextHistory.push({ effective_from: effectiveDate, weekdays, changed_on: today })
     }
   }

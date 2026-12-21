@@ -151,7 +151,7 @@ export default function App() {
 
   function goBack() {
     if (selectedDay) { setSelectedDay(null); return }
-    if (document.querySelector('.habit-form-screen')) { window.dispatchEvent(new Event('journey:back')); return }
+    if (document.querySelector('.habit-form-screen, .schedule-history-screen')) { window.dispatchEvent(new Event('journey:back')); return }
     setTab(history.current.pop() || 'today')
   }
 

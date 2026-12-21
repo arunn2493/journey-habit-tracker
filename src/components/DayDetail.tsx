@@ -10,7 +10,7 @@ export default function DayDetail({ day, today, habits, checkins, busyId, onChec
   const remaining = planned.filter(habit => !completedIds.has(habit.id))
   const future = day > today
   const removed = planned.filter(habit => habit.removed_on)
-  const cadenceNotes = habits.flatMap(habit => cadenceChanges(habit).filter(change => change.effective_from <= day).map(change => ({ habit, change })))
+  const cadenceNotes = habits.flatMap(habit => cadenceChanges(habit).filter(change => change.effective_from === day).map(change => ({ habit, change })))
   return (
     <section className="screen day-detail-screen">
       <button type="button" className="text-back" onClick={onBack}><ArrowLeft size={21} /> Back to progress</button>

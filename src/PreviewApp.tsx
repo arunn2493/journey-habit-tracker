@@ -8,7 +8,7 @@ import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
 import Brand from './components/Brand'
 import CompletionCelebration from './components/CompletionCelebration'
-import { addDays, completesToday, dateKeyInZone, type Checkin, type Habit } from './lib/dates'
+import { addDays, completesToday, dateKeyInZone, nextScheduledDate, type Checkin, type Habit } from './lib/dates'
 import type { Profile } from './lib/firebase'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -16,10 +16,20 @@ const today = dateKeyInZone(new Date(), zone)
 const yesterday = addDays(today, -1)
 const start = addDays(today, -22)
 const created = new Date().toISOString()
+const firstReadChange = nextScheduledDate(addDays(start, 1), [2, 4])!
+const nextExerciseChange = nextScheduledDate(addDays(today, 1), [2, 4])!
 const sampleHabits: Habit[] = [
   { id: 'water', user_id: 'preview', name: 'Drink water', emoji: '💧', start_date: start, removed_on: null, created_at: created, updated_at: created },
-  { id: 'read', user_id: 'preview', name: 'Read 20 minutes', emoji: '📖', start_date: start, removed_on: null, created_at: created, updated_at: created },
-  { id: 'exercise', user_id: 'preview', name: 'Move your body', emoji: '🏃', start_date: start, removed_on: null, created_at: created, updated_at: created },
+  { id: 'read', user_id: 'preview', name: 'Read 20 minutes', emoji: '📖', start_date: start, removed_on: null, created_at: created, updated_at: created, cadence_history: [
+    { effective_from: start, weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: start },
+    { effective_from: firstReadChange, weekdays: [2, 4], changed_on: addDays(firstReadChange, -1) },
+    { effective_from: addDays(firstReadChange, 7), weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: addDays(firstReadChange, 6) },
+    { effective_from: addDays(today, 1), weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: today },
+  ] },
+  { id: 'exercise', user_id: 'preview', name: 'Move your body', emoji: '🏃', start_date: start, removed_on: null, created_at: created, updated_at: created, cadence_history: [
+    { effective_from: start, weekdays: [0, 1, 2, 3, 4, 5, 6], changed_on: start },
+    { effective_from: nextExerciseChange, weekdays: [2, 4], changed_on: today },
+  ] },
   { id: 'meditate', user_id: 'preview', name: 'Meditate', emoji: '🧘', start_date: start, removed_on: today, created_at: created, updated_at: created },
 ]
 const sampleCheckins: Checkin[] = [

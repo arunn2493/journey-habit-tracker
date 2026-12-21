@@ -106,8 +106,24 @@ export function cadenceOn(habit: Habit, day: string): number[] {
   return selected
 }
 
+export function sameWeekdays(left: number[], right: number[]): boolean {
+  return left.length === right.length && left.every(day => right.includes(day))
+}
+
+export function cadenceTimeline(habit: Habit): CadenceRevision[] {
+  const revisions = habit.cadence_history?.length
+    ? [...habit.cadence_history].sort((left, right) => left.effective_from.localeCompare(right.effective_from))
+    : [{ effective_from: habit.start_date, weekdays: EVERY_DAY, changed_on: habit.start_date }]
+  const distinct: CadenceRevision[] = []
+  for (const revision of revisions) {
+    if (sameWeekdays(distinct.at(-1)?.weekdays || [], revision.weekdays)) continue
+    distinct.push(revision)
+  }
+  return distinct
+}
+
 export function cadenceChanges(habit: Habit): CadenceRevision[] {
-  return (habit.cadence_history || []).filter((_, index) => index > 0)
+  return cadenceTimeline(habit).slice(1)
 }
 
 export function describeWeekdays(weekdays: number[]): string {

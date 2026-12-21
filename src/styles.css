@@ -364,3 +364,21 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 @keyframes popper-bounce{0%{transform:scale(.55) rotate(-22deg)}55%{transform:scale(1.2) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes confetti-burst{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rotation))}}
 @media(prefers-reduced-motion:reduce){.celebration__confetti{display:none}.celebration,.celebration__popper{animation:none}}
+
+.schedule-history-link{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border:1px solid #cbd7bd;border-radius:15px;background:#f7f6e9;color:#315f39;font-size:14px;font-weight:800;cursor:pointer}
+.schedule-history-link:hover{background:#edf1df}
+.schedule-history-screen{padding-top:12px}
+.schedule-history-screen .eyebrow{margin:20px 0 8px;color:#678062}
+.schedule-history-screen h1{font-size:clamp(36px,10vw,49px)}
+.schedule-history-intro{max-width:42ch;margin:13px 0 28px;color:#60765e;font-size:14px}
+.schedule-timeline{list-style:none;margin:0 0 30px 9px;padding:0 0 0 23px;border-left:2px solid #d7e0c8}
+.schedule-timeline__item{position:relative;margin:0 0 15px}
+.schedule-timeline__dot{position:absolute;left:-32px;top:23px;width:15px;height:15px;border:3px solid #f8f6e9;border-radius:50%;background:#8aa67c;box-shadow:0 0 0 2px #8aa67c}
+.schedule-timeline__dot--current{background:#ed842d;box-shadow:0 0 0 2px #ed842d}
+.schedule-timeline__card{display:flex;flex-direction:column;gap:6px;padding:17px 18px;border:1px solid #dce3cb;border-radius:18px;background:#fbfaf1;box-shadow:0 3px 10px #284a2410}
+.schedule-timeline__meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#60775d;font-size:12px;font-weight:750}
+.schedule-timeline__card strong{color:#254a2e;font-size:18px;line-height:1.3;letter-spacing:-.03em}
+.schedule-timeline__card small{color:#758672;font-size:11px;font-weight:650}
+.schedule-timeline__status{padding:4px 8px;border-radius:999px;background:#e9edda;color:#4d6b4d;font-size:11px}
+.schedule-timeline__status--current{background:#fff0d7;color:#a45315}
+.schedule-timeline__status--upcoming{background:#e0ebd2;color:#365f3a}
