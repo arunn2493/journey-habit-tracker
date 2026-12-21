@@ -4,6 +4,7 @@ import { dayProgress, formatDate } from '../lib/dates'
 import SwipeHabitRow from './SwipeHabitRow'
 
 type Props = {
+  displayName: string
   habits: Habit[]
   checkins: Checkin[]
   today: string
@@ -12,14 +13,23 @@ type Props = {
   onCheck: (id: string, done: boolean) => void
 }
 
-export default function TodayView({ habits, checkins, today, busyId, onAdd, onCheck }: Props) {
+export default function TodayView({ displayName, habits, checkins, today, busyId, onAdd, onCheck }: Props) {
   const { planned, completedIds, done, total } = dayProgress(habits, checkins, today, today)
   const percentage = total ? (done / total) * 100 : 0
+  const name = displayName.trim()
+  const encouragement = !total
+    ? 'Your next step starts whenever you’re ready.'
+    : done === total
+      ? 'You showed up for every habit today. Take that in.'
+      : done === 0
+        ? 'Start with one small step. The rest can follow.'
+        : 'You’re building momentum. Keep going at your pace.'
   return (
     <section className="screen today-screen">
       <header className="today-hero">
         <p className="eyebrow">{formatDate(today, { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}</p>
-        <h1>Today</h1>
+        <h1>{name ? `Hello, ${name}.` : 'Hello there.'}</h1>
+        <p className="today-encouragement">{encouragement}</p>
         <p className="today-progress-copy">{total ? `${done} of ${total} complete` : 'Your journey starts here'}</p>
         <div className="progress-track" role="progressbar" aria-label="Today’s habits completed" aria-valuenow={done} aria-valuemax={total} aria-valuemin={0}>
           <div className="progress-fill" style={{ width: `${percentage}%` }} />

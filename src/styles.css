@@ -342,3 +342,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .google-button{width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:13px;border:1px solid #cbd5c3;background:#fff;color:#21442b;border-radius:15px;font-weight:800;font-size:16px;box-shadow:0 6px 15px #31553715}
 .google-button:hover{background:#f5f8ee}
 .auth-note{font-size:12px;color:#667a64;text-align:center;margin:18px 0 0}
+
+.today-hero{min-height:0;padding-bottom:27px}
+.today-hero h1{font-size:clamp(36px,9.5vw,50px);overflow-wrap:anywhere;margin-bottom:12px}
+.today-encouragement{position:relative;z-index:1;max-width:38ch;color:#567252;font-size:15px;line-height:1.5;font-weight:600;margin:0 0 23px}
+.today-progress-copy{margin-bottom:11px}
