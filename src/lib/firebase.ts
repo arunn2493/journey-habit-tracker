@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { deleteUser, EmailAuthProvider, getAuth, reauthenticateWithCredential } from 'firebase/auth'
+import { deleteUser, getAuth, GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { addDays, dateKeyInZone, plannedHabits, type Checkin, type Habit } from './dates'
 
@@ -97,12 +97,9 @@ export async function updateHabit(uid: string, id: string, name: string, emoji: 
   await updateDoc(reference, { name: clean, emoji, cadence_history: nextHistory, updated_at: new Date().toISOString() })
 }
 
-export async function removeHabit(uid: string, id: string, today: string): Promise<void> {
-  const profile = await loadProfile(uid)
-  if (today !== dateKeyInZone(new Date(), profile.time_zone)) throw new Error('The date changed. Please try again.')
+export async function removeHabit(uid: string, id: string, today: string, timeZone: string): Promise<void> {
+  if (today !== dateKeyInZone(new Date(), timeZone)) throw new Error('The date changed. Please try again.')
   const reference = doc(habitCollection(uid), id)
-  const result = await getDoc(reference)
-  if (!result.exists() || result.data().removed_on) throw new Error('Habit not found')
   const batch = writeBatch(db)
   batch.update(reference, { removed_on: today, updated_at: new Date().toISOString() })
   batch.delete(doc(checkinCollection(uid), `${id}_${today}`))
@@ -122,10 +119,10 @@ export async function setTodayCheckin(uid: string, id: string, done: boolean, to
   else await deleteDoc(reference)
 }
 
-export async function deleteAccount(uid: string, password: string): Promise<void> {
+export async function deleteAccount(uid: string): Promise<void> {
   const user = auth.currentUser
   if (!user || user.uid !== uid || !user.email) throw new Error('Sign in required')
-  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password))
+  await reauthenticateWithPopup(user, new GoogleAuthProvider())
   try {
     for (const group of [checkinCollection(uid), habitCollection(uid)]) {
       const snapshot = await getDocs(group)

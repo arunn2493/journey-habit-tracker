@@ -1,5 +1,5 @@
 import { CalendarDays, House, Layers3, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { User } from 'firebase/auth'
 import AccountView from './components/AccountView'
 import DayDetail from './components/DayDetail'
@@ -35,14 +35,15 @@ export default function PreviewApp() {
   const [day, setDay] = useState<string | null>(null)
   const [checkins, setCheckins] = useState(sampleCheckins)
   const [formRequest, setFormRequest] = useState<'add' | null>(null)
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [tab, day])
   return <div className="app-shell">
-    <div className="app-topbar"><Brand /></div>
+    <div className="app-topbar"><Brand onHome={() => { setDay(null); setTab('today') }} /></div>
     <main className="app-main">
-      {day ? <DayDetail day={day} today={today} habits={sampleHabits} checkins={checkins} onBack={() => setDay(null)} />
+      {day ? <DayDetail day={day} today={today} habits={sampleHabits} checkins={checkins} busyId={null} onCheck={(id, done) => setCheckins(previous => done ? [...previous, { habit_id: id, user_id: 'preview', day: today, completed_at: created }] : previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)))} onBack={() => setDay(null)} />
         : tab === 'today' ? <TodayView habits={sampleHabits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={(id, done) => setCheckins(previous => done ? [...previous, { habit_id: id, user_id: 'preview', day: today, completed_at: created }] : previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)))} />
         : tab === 'progress' ? <ProgressView habits={sampleHabits} checkins={checkins} today={today} onDay={setDay} />
-        : tab === 'habits' ? <HabitsView uid="preview" habits={sampleHabits} today={today} onRefresh={async () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
-        : <AccountView user={previewUser} profile={profile} recovery={false} onRefresh={async () => {}} />}
+        : tab === 'habits' ? <HabitsView uid="preview" habits={sampleHabits} today={today} timeZone={zone} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
+        : <AccountView user={previewUser} profile={profile} onRefresh={async () => {}} />}
     </main>
     {!day ? <nav className="bottom-nav" aria-label="Main navigation">{([
       ['today', 'Today', House], ['progress', 'Progress', CalendarDays], ['habits', 'Habits', Layers3], ['account', 'Account', UserRound],

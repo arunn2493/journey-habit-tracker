@@ -2,9 +2,9 @@ import { ArrowLeft, Check } from 'lucide-react'
 import type { Checkin, Habit } from '../lib/dates'
 import { cadenceChanges, dayProgress, describeWeekdays, formatDate, friendlyDate } from '../lib/dates'
 
-type Props = { day: string; today: string; habits: Habit[]; checkins: Checkin[]; onBack: () => void }
+type Props = { day: string; today: string; habits: Habit[]; checkins: Checkin[]; busyId: string | null; onCheck: (id: string, done: boolean) => void; onBack: () => void }
 
-export default function DayDetail({ day, today, habits, checkins, onBack }: Props) {
+export default function DayDetail({ day, today, habits, checkins, busyId, onCheck, onBack }: Props) {
   const { planned, completedIds, done, total, status } = dayProgress(habits, checkins, day, today)
   const completed = planned.filter(habit => completedIds.has(habit.id))
   const remaining = planned.filter(habit => !completedIds.has(habit.id))
@@ -18,7 +18,7 @@ export default function DayDetail({ day, today, habits, checkins, onBack }: Prop
       <h1>{future ? 'Coming up' : status === 'complete' ? 'A day to remember.' : 'Day detail'}</h1>
       <p className="detail-subtitle">{friendlyDate(day)} · {total ? `${done} of ${total} complete` : 'No habits planned'}</p>
       {total === 0 ? <div className="empty-state"><span className="empty-state__mark">✳</span><h3>No habits planned</h3><p>This date does not count toward a complete day.</p></div> : null}
-      {completed.length ? <div className="detail-group"><h2>Completed ({completed.length})</h2>{completed.map(habit => <HabitDetailRow key={habit.id} habit={habit} done />)}</div> : null}
+      {completed.length ? <div className="detail-group"><h2>Completed ({completed.length})</h2>{completed.map(habit => <HabitDetailRow key={habit.id} habit={habit} done canUndo={day === today} busy={busyId === habit.id} onUndo={() => onCheck(habit.id, false)} />)}</div> : null}
       {remaining.length ? <div className="detail-group"><h2>{future ? 'Planned' : 'Missed'} ({remaining.length})</h2>{remaining.map(habit => <HabitDetailRow key={habit.id} habit={habit} done={false} />)}</div> : null}
       {removed.length ? <div className="removed-notes">{removed.map(habit => <p key={habit.id}>* {habit.name} removed on {formatDate(habit.removed_on!, { month: 'short', day: 'numeric', year: 'numeric' })}.</p>)}</div> : null}
       {cadenceNotes.length ? <div className="removed-notes">{cadenceNotes.map(({ habit, change }) => <p key={`${habit.id}-${change.effective_from}`}>* {habit.emoji || '✨'} {habit.name}: schedule changed on {formatDate(change.changed_on, { month: 'short', day: 'numeric', year: 'numeric' })} to {describeWeekdays(change.weekdays)} (from {formatDate(change.effective_from, { month: 'short', day: 'numeric', year: 'numeric' })}).</p>)}</div> : null}
@@ -27,6 +27,6 @@ export default function DayDetail({ day, today, habits, checkins, onBack }: Prop
   )
 }
 
-function HabitDetailRow({ habit, done }: { habit: Habit; done: boolean }) {
-  return <div className="detail-row"><span className="detail-emoji" aria-hidden="true">{habit.emoji || '✨'}</span><strong>{habit.name}{habit.removed_on ? <sup>*</sup> : null}</strong><span className={`detail-mark ${done ? 'detail-mark--done' : ''}`} aria-hidden="true">{done ? <Check size={22} strokeWidth={3.2} /> : null}</span></div>
+function HabitDetailRow({ habit, done, canUndo = false, busy = false, onUndo }: { habit: Habit; done: boolean; canUndo?: boolean; busy?: boolean; onUndo?: () => void }) {
+  return <div className="detail-row"><span className="detail-emoji" aria-hidden="true">{habit.emoji || '✨'}</span><strong>{habit.name}{habit.removed_on ? <sup>*</sup> : null}</strong>{canUndo ? <button type="button" className="detail-mark detail-mark--done detail-undo" aria-label={`Undo ${habit.name} for today`} disabled={busy} onClick={onUndo}><Check size={22} strokeWidth={3.2} /></button> : <span className={`detail-mark ${done ? 'detail-mark--done' : ''}`} aria-hidden="true">{done ? <Check size={22} strokeWidth={3.2} /> : null}</span>}</div>
 }

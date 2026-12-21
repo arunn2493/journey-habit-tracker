@@ -326,3 +326,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .auth-intro{color:#61745e}
 @media(max-width:370px){.app-main{padding-inline:17px}.app-topbar{padding-inline:17px}.swipe-habit{gap:8px;padding-inline:11px}.swipe-habit__emoji{width:36px;font-size:28px}.calendar-legend{font-size:9px}.emoji-picker{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @media(min-width:700px){.app-shell{border-radius:30px}.bottom-nav{bottom:25px;border-radius:0 0 30px 30px}}
+
+.app-shell{touch-action:pan-y}
+.brand-button{border:0;background:transparent;padding:0;text-align:left}
+.brand-button:hover{opacity:.78}
+.detail-undo{cursor:pointer;flex:none}
+.detail-undo:hover{background:#437c4a}
+.day-tile{aspect-ratio:1/1.16;min-height:0;align-self:stretch;width:100%}
+.day-tile__symbol{height:29px;flex:none}
+.month-grid--compact .day-tile{aspect-ratio:1/1.16;min-height:0}
+.swipe-habit--done{background:#e4e8cb}
+.swipe-habit--done.swipe-habit--unfilling{color:#17351f}
+.swipe-habit--done.swipe-habit--unfilling .swipe-habit__copy small{color:#526b4c}
+.swipe-habit--done.swipe-habit--unfilling .swipe-habit__action{color:#e97116}
+.google-button{width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:13px;border:1px solid #cbd5c3;background:#fff;color:#21442b;border-radius:15px;font-weight:800;font-size:16px;box-shadow:0 6px 15px #31553715}
+.google-button:hover{background:#f5f8ee}
+.auth-note{font-size:12px;color:#667a64;text-align:center;margin:18px 0 0}

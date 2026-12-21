@@ -6,6 +6,7 @@ export function BrandMark({ className = '' }: { className?: string }) {
   </svg>
 }
 
-export default function Brand({ compact = false }: { compact?: boolean }) {
-  return <span className={`brand ${compact ? 'brand--compact' : ''}`}><BrandMark /><span>Journey</span></span>
+export default function Brand({ compact = false, onHome }: { compact?: boolean; onHome?: () => void }) {
+  const content = <><BrandMark /><span>Journey</span></>
+  return onHome ? <button type="button" className={`brand brand-button ${compact ? 'brand--compact' : ''}`} onClick={onHome} aria-label="Journey, go to Today">{content}</button> : <span className={`brand ${compact ? 'brand--compact' : ''}`}>{content}</span>
 }

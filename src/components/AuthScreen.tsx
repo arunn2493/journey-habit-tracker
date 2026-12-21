@@ -1,71 +1,24 @@
 import { useState } from 'react'
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
-import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import Brand from './Brand'
 
-type Mode = 'signin' | 'signup' | 'forgot'
-
 export default function AuthScreen() {
-  const [mode, setMode] = useState<Mode>('signin')
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault()
+  async function signIn() {
     setBusy(true)
     setMessage('')
-    try {
-      if (mode === 'signup') {
-        const result = await createUserWithEmailAndPassword(auth, email, password)
-        await updateProfile(result.user, { displayName: name.trim() })
-        await sendEmailVerification(result.user)
-        setMessage('Check your email to verify your account.')
-      } else if (mode === 'signin') {
-        await signInWithEmailAndPassword(auth, email, password)
-      } else {
-        await sendPasswordResetEmail(auth, email)
-        setMessage('If this email has an account, a password reset link is on its way.')
-      }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
-    } finally {
-      setBusy(false)
-    }
+    try { await signInWithPopup(auth, new GoogleAuthProvider()) }
+    catch (cause) {
+      const code = (cause as { code?: string }).code
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') setMessage('Sign-in was cancelled. Try again when you’re ready.')
+      else if (code === 'auth/account-exists-with-different-credential') setMessage('An older password account uses this email. Your saved habits are still private; contact us for account recovery.')
+      else if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') setMessage('Your browser blocked Google sign-in. Open Journey in Safari or Chrome and try again.')
+      else setMessage(cause instanceof Error ? cause.message : 'Could not sign in. Please try again.')
+    } finally { setBusy(false) }
   }
 
-  return (
-    <main className="auth-shell">
-      <div className="auth-panel">
-        <Brand />
-        {mode === 'forgot' ? (
-          <button className="text-back" onClick={() => { setMode('signin'); setMessage('') }}><ArrowLeft size={20} /> Back to sign in</button>
-        ) : null}
-        <h1>{mode === 'signin' ? 'Welcome back.' : mode === 'signup' ? 'Start your journey.' : 'Reset your password.'}</h1>
-        <p className="auth-intro">{mode === 'signin' ? 'Your small steps add up. Pick up where you left off.' : mode === 'signup' ? 'A bright space for the habits you want to keep.' : 'Enter your email and we’ll send you a link.'}</p>
-        {mode !== 'forgot' ? (
-          <div className="auth-tabs" role="tablist" aria-label="Account access">
-            <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'active' : ''} onClick={() => { setMode('signin'); setMessage('') }}>Sign in</button>
-            <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setMessage('') }}>Create account</button>
-          </div>
-        ) : null}
-        <form onSubmit={submit} className="form-stack">
-          {mode === 'signup' ? (
-            <label className="field"><span>Name</span><input autoComplete="name" value={name} onChange={event => setName(event.target.value)} maxLength={80} placeholder="Your name" required /></label>
-          ) : null}
-          <label className="field"><span>Email</span><input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" required /></label>
-          {mode !== 'forgot' ? (
-            <label className="field"><span>Password</span><span className="password-wrap"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={event => setPassword(event.target.value)} minLength={6} placeholder="At least 6 characters" required /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}</button></span></label>
-          ) : null}
-          {mode === 'signin' ? <button type="button" className="inline-link forgot-link" onClick={() => { setMode('forgot'); setMessage('') }}>Forgot password?</button> : null}
-          <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}</button>
-          {message ? <p role="status" className="form-message">{message}</p> : null}
-        </form>
-      </div>
-    </main>
-  )
+  return <main className="auth-shell"><div className="auth-panel"><Brand /><h1>Welcome to your journey.</h1><p className="auth-intro">A bright space for the habits you want to keep. Sign in with Google to save your progress across devices.</p><button type="button" className="google-button" onClick={signIn} disabled={busy}><svg viewBox="0 0 48 48" width="21" height="21" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 5.38 6.51 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.76 7.18l7.73 6C44.42 38.03 46.98 31.89 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.6.27-3.14.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/></svg>{busy ? 'Opening Google…' : 'Continue with Google'}</button>{message ? <p role="alert" className="form-message form-message--error">{message}</p> : null}<p className="auth-note">Your habits and progress stay private to your account.</p></div></main>
 }

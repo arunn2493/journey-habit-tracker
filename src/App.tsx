@@ -1,5 +1,5 @@
 import { CalendarDays, Layers3, UserRound, House, MailCheck } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getIdToken, onAuthStateChanged, reload, sendEmailVerification, signOut, type User } from 'firebase/auth'
 import AccountView from './components/AccountView'
 import AuthScreen from './components/AuthScreen'
@@ -33,8 +33,17 @@ export default function App() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const history = useRef<Tab[]>([])
+  const edgeStart = useRef<{ x: number; y: number } | null>(null)
+
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [tab, selectedDay])
 
   useEffect(() => onAuthStateChanged(auth, nextUser => {
+    if (nextUser && !nextUser.providerData.some(provider => provider.providerId === 'google.com')) {
+      signOut(auth).catch(() => setError('Please sign in with Google.'))
+      setAuthReady(true)
+      return
+    }
     setUser(nextUser)
     setVerified(Boolean(nextUser?.emailVerified))
     setAuthReady(true)
@@ -82,23 +91,51 @@ export default function App() {
     finally { setBusyId(null) }
   }
 
+  function navigate(next: Tab) {
+    if (selectedDay) setSelectedDay(null)
+    if (next !== tab) history.current.push(tab)
+    setTab(next)
+    setFormRequest(null)
+  }
+
+  function goBack() {
+    if (selectedDay) { setSelectedDay(null); return }
+    if (document.querySelector('.habit-form-screen')) { window.dispatchEvent(new Event('journey:back')); return }
+    setTab(history.current.pop() || 'today')
+  }
+
+  function removeOptimistically(id: string): () => void {
+    const oldHabits = habits
+    const oldCheckins = checkins
+    setHabits(previous => previous.map(habit => habit.id === id ? { ...habit, removed_on: today } : habit))
+    setCheckins(previous => previous.filter(item => !(item.habit_id === id && item.day === today)))
+    return () => { setHabits(oldHabits); setCheckins(oldCheckins) }
+  }
+
   if (!firebaseReady) return <div className="launch-screen"><Brand /><span>App setup is in progress.</span></div>
   if (!authReady) return <div className="launch-screen"><Brand /><span>Loading your journey…</span></div>
   if (!user) return <AuthScreen />
   if (!verified) return <VerifyEmail user={user} onVerified={() => setVerified(true)} />
   if (loading || !profile || !today) return <div className="launch-screen"><Brand /><span>{loading ? 'Getting your habits ready…' : 'Could not load your habits.'}</span>{error ? <p role="alert">{error}</p> : null}{!loading ? <button className="primary-button" onClick={() => { setError(''); setLoading(true); refresh().catch(cause => setError(cause instanceof Error ? cause.message : 'Could not load your account')).finally(() => setLoading(false)) }}>Retry</button> : null}</div>
 
-  return <div className="app-shell">
-    <div className="app-topbar"><Brand /></div>
+  return <div className="app-shell" onPointerDownCapture={event => {
+    if (event.clientX <= 28 && !(event.target as Element).closest('.swipe-habit, input, select, textarea, .modal-backdrop')) edgeStart.current = { x: event.clientX, y: event.clientY }
+    else edgeStart.current = null
+  }} onPointerUpCapture={event => {
+    const start = edgeStart.current
+    edgeStart.current = null
+    if (start && event.clientX - start.x > 75 && Math.abs(event.clientY - start.y) < 60) goBack()
+  }} onPointerCancelCapture={() => { edgeStart.current = null }}>
+    <div className="app-topbar"><Brand onHome={() => navigate('today')} /></div>
     <main className="app-main">
       {error ? <div className="error-banner" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(''); refresh().catch(() => setError('Could not sync your latest progress.')) }}>Retry</button></div> : null}
-      {selectedDay ? <DayDetail day={selectedDay} today={today} habits={habits} checkins={checkins} onBack={() => setSelectedDay(null)} />
-        : tab === 'today' ? <TodayView habits={habits} checkins={checkins} today={today} busyId={busyId} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={changeCheckin} />
+      {selectedDay ? <DayDetail day={selectedDay} today={today} habits={habits} checkins={checkins} busyId={busyId} onCheck={changeCheckin} onBack={() => setSelectedDay(null)} />
+        : tab === 'today' ? <TodayView habits={habits} checkins={checkins} today={today} busyId={busyId} onAdd={() => { navigate('habits'); setFormRequest('add') }} onCheck={changeCheckin} />
         : tab === 'progress' ? <ProgressView habits={habits} checkins={checkins} today={today} onDay={setSelectedDay} />
-        : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} today={today} onRefresh={refresh} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
-        : <AccountView user={user} profile={profile} recovery={false} onRefresh={refresh} />}
+        : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} today={today} timeZone={profile.time_zone} onRefresh={refresh} onRemoveOptimistic={removeOptimistically} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
+        : <AccountView user={user} profile={profile} onRefresh={refresh} />}
     </main>
-    {!selectedDay ? <nav className="bottom-nav" aria-label="Main navigation">{tabs.map(({ id, title, Icon }) => <button type="button" key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); setFormRequest(null) }}><Icon size={22} strokeWidth={tab === id ? 2.5 : 2} aria-hidden="true" /><span>{title}</span></button>)}</nav> : null}
+    {!selectedDay ? <nav className="bottom-nav" aria-label="Main navigation">{tabs.map(({ id, title, Icon }) => <button type="button" key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={22} strokeWidth={tab === id ? 2.5 : 2} aria-hidden="true" /><span>{title}</span></button>)}</nav> : null}
   </div>
 }
 

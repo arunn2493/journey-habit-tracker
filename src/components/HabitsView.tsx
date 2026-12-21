@@ -6,9 +6,9 @@ import { addHabit, removeHabit, updateHabit } from '../lib/firebase'
 
 const EMOJIS = '💧 📚 🏃 🧘 💪 🚶 🚴 🏊 🏋️ 🧎 🧠 ✍️ 📝 🎨 🎵 🎹 🎸 🎧 📖 🗣️ 🌱 🌿 🪴 ☀️ 🌅 🌙 😴 🛏️ 🚿 🪥 🧹 🧺 🍎 🥦 🥗 🍳 🥤 ☕ 🍵 🥛 💊 🩺 ❤️ 🫶 🙏 😊 😌 🐕 🐈 🐾 👨‍👩‍👧 💬 📞 💌 💻 📵 ⏰ 🎯 ✅ 🧩 ♟️ 💰 💸 🧾 🛒 👩‍🍳 🍲 🌍 ♻️ 🚗 🚌 🏡 🕯️ 🧴 🧘‍♀️ 🤸 🥊 🏀 ⚽ 🏸 🏓 🥾 🏕️ 🌻 🎬 📷 🧵'.split(' ')
 
-type Props = { uid: string; habits: Habit[]; today: string; onRefresh: () => Promise<void>; formRequest: 'add' | null; onClearRequest: () => void }
+type Props = { uid: string; habits: Habit[]; today: string; timeZone: string; onRefresh: () => Promise<void>; onRemoveOptimistic: (id: string) => () => void; formRequest: 'add' | null; onClearRequest: () => void }
 
-export default function HabitsView({ uid, habits, today, onRefresh, formRequest, onClearRequest }: Props) {
+export default function HabitsView({ uid, habits, today, timeZone, onRefresh, onRemoveOptimistic, formRequest, onClearRequest }: Props) {
   const [editing, setEditing] = useState<Habit | 'add' | null>(null)
   const [name, setName] = useState('')
   const [startDate, setStartDate] = useState(today)
@@ -39,6 +39,12 @@ export default function HabitsView({ uid, habits, today, onRefresh, formRequest,
     }
   }, [formRequest, today, onClearRequest])
 
+  useEffect(() => {
+    const back = () => { setRemoveTarget(null); setEditing(null); onClearRequest() }
+    window.addEventListener('journey:back', back)
+    return () => window.removeEventListener('journey:back', back)
+  }, [onClearRequest])
+
   async function save(event: React.FormEvent) {
     event.preventDefault()
     if (!editing) return
@@ -54,9 +60,11 @@ export default function HabitsView({ uid, habits, today, onRefresh, formRequest,
 
   async function remove() {
     if (!removeTarget) return
-    setBusy(true); setError('')
-    try { await removeHabit(uid, removeTarget.id, today); await onRefresh(); setRemoveTarget(null); setEditing(null) }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not remove habit') }
+    const id = removeTarget.id
+    const rollback = onRemoveOptimistic(id)
+    setBusy(true); setError(''); setRemoveTarget(null); setEditing(null)
+    try { await removeHabit(uid, id, today, timeZone) }
+    catch (cause) { rollback(); setError(cause instanceof Error ? cause.message : 'Could not remove habit') }
     finally { setBusy(false) }
   }
 
@@ -81,6 +89,7 @@ export default function HabitsView({ uid, habits, today, onRefresh, formRequest,
   return (
     <section className="screen habits-screen">
       <div className="habits-head"><h1>Habits</h1><p>Make room for the routines that matter.</p></div>
+      {error ? <p role="alert" className="form-message form-message--error">{error}</p> : null}
       {active.length ? <div className="manage-list">{active.map(habit => <div className="manage-row" key={habit.id}><span className="habit-emoji">{habit.emoji || '✨'}</span><div><strong>{habit.name}</strong><span>{habit.start_date > today ? `Starts ${formatDate(habit.start_date, { month: 'short', day: 'numeric' })} · ` : ''}{describeWeekdays(cadenceOn(habit, habit.start_date > today ? habit.start_date : today))}</span></div><button type="button" className="icon-button" aria-label={`Edit ${habit.name}`} onClick={() => openEdit(habit)}><Pencil size={21} /></button></div>)}</div> : <div className="empty-state"><span className="empty-state__mark">✳</span><h3>No active habits yet</h3><p>Add one to begin your journey.</p></div>}
       <button type="button" className="primary-button add-habit-wide" onClick={openAdd}><Plus size={23} /> Add habit</button>
       {removed.length ? <div className="removed-habits"><h2>Past habits</h2>{removed.map(habit => <div className="past-habit" key={habit.id}><strong>{habit.emoji || '✨'} {habit.name}</strong><span>Removed {formatDate(habit.removed_on!, { month: 'short', day: 'numeric', year: 'numeric' })}</span></div>)}</div> : null}

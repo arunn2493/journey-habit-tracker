@@ -30,7 +30,7 @@ export default function SwipeHabitRow({ habit, done, busy, onChange }: Props) {
   }
 
   return <div
-    className={`swipe-habit ${done ? 'swipe-habit--done' : ''} ${drag !== null ? 'swipe-habit--dragging' : ''}`}
+    className={`swipe-habit ${done ? 'swipe-habit--done' : ''} ${drag !== null ? 'swipe-habit--dragging' : ''} ${done && drag !== null && drag < .55 ? 'swipe-habit--unfilling' : ''}`}
     style={{ '--row-fill': `${fraction * 100}%` } as CSSProperties}
     role="button"
     tabIndex={busy ? -1 : 0}

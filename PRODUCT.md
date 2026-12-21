@@ -9,12 +9,13 @@ Help individuals show up for daily habits and see their progress at a glance on 
 | Area | V1 decision |
 | --- | --- |
 | Platform | Installable web app for iPhone and Android |
-| Accounts | Open email and password sign-up; each person's data is private |
+| Accounts | Google-only sign-in; editable display name; each person's data is private. Existing password accounts may need manual recovery. |
 | Habits | Done/not done on chosen weekdays; start today or in the future; emoji for each habit |
 | Interaction | Swipe right across the row to fill and complete; swipe left to undo today |
 | History | No backfilling or past-day edits |
 | Progress | Today list; Sunday-first week, month, year calendars; star only when all planned habits were completed; partial day uses a half-filled circle |
-| Day detail | Shows completed and missed habits; removed habits and cadence changes have dated notes |
+| Day detail | Shows completed and missed habits; today's completions can be undone; removed habits and cadence changes have dated notes |
+| Navigation | Journey wordmark opens Today; a rightward swipe from the left edge goes back on nested views and returns to the prior tab |
 | Habit changes | Name and emoji update history; schedule changes start tomorrow; removal leaves prior dates as they were |
 | Empty day | No star when there were no planned habits |
 | Time zone | Follow device by default; manual override; existing recorded dates stay put |
@@ -25,7 +26,7 @@ Help individuals show up for daily habits and see their progress at a glance on 
 
 ## V1 journey
 
-Sign up → verify email → add a habit with weekday schedule and emoji → swipe to complete it today → inspect week/month/year stars → tap a date for detail → edit or remove a habit in Habits → manage account settings.
+Sign in with Google → add a habit with weekday schedule and emoji → swipe to complete it today → inspect week/month/year stars → tap a date for detail → edit or remove a habit in Habits → manage account settings.
 
 ## Decisions to revisit with users
 
