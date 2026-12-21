@@ -36,6 +36,9 @@ export default function App() {
   const [error, setError] = useState('')
   const [celebration, setCelebration] = useState<number | null>(null)
   const celebrationSequence = useRef(0)
+  const authEpoch = useRef(0)
+  const checkinRevision = useRef(0)
+  const checkinPending = useRef(false)
   const history = useRef<Tab[]>([])
   const edgeStart = useRef<{ x: number; y: number } | null>(null)
   const dismissCelebration = useCallback(() => setCelebration(null), [])
@@ -43,36 +46,68 @@ export default function App() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [tab, selectedDay])
 
   useEffect(() => onAuthStateChanged(auth, nextUser => {
+    const epoch = ++authEpoch.current
+    setUser(null)
+    setProfile(null)
+    setHabits([])
+    setCheckins([])
+    setToday('')
+    setBusyId(null)
+    checkinPending.current = false
+    checkinRevision.current += 1
+    setLoading(false)
+    setError('')
+    setCelebration(null)
     if (nextUser && !nextUser.providerData.some(provider => provider.providerId === 'google.com')) {
       signOut(auth).catch(() => setError('Please sign in with Google.'))
       setAuthReady(true)
       return
     }
-    setUser(nextUser)
-    setVerified(Boolean(nextUser?.emailVerified))
-    setAuthReady(true)
-    if (!nextUser) { setProfile(null); setHabits([]); setCheckins([]); setToday(''); setTab('today'); setCelebration(null) }
+    if (!nextUser) { setVerified(false); setTab('today'); setAuthReady(true); return }
+    setAuthReady(false)
+    getIdToken(nextUser, true).then(() => {
+      if (epoch !== authEpoch.current || auth.currentUser?.uid !== nextUser.uid) return
+      setUser(nextUser)
+      setVerified(Boolean(nextUser.emailVerified))
+      setAuthReady(true)
+    }).catch(cause => {
+      if (epoch !== authEpoch.current) return
+      setUser(nextUser)
+      setVerified(Boolean(nextUser.emailVerified))
+      setError(cause instanceof Error ? cause.message : 'Could not refresh sign-in')
+      setAuthReady(true)
+    })
   }), [])
 
   const refresh = useCallback(async () => {
     if (!user || !verified) return
-    const nextProfile = await loadProfile(user.uid)
-    const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-    if (nextProfile.time_zone_mode === 'auto' && nextProfile.time_zone !== deviceZone) {
-      await saveProfile(user.uid, nextProfile.display_name, deviceZone, 'auto')
-      nextProfile.time_zone = deviceZone
+    const epoch = authEpoch.current
+    const revision = checkinRevision.current
+    const pending = checkinPending.current
+    try {
+      const nextProfile = await loadProfile(user.uid)
+      if (epoch !== authEpoch.current) return
+      const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+      if (nextProfile.time_zone_mode === 'auto' && nextProfile.time_zone !== deviceZone) {
+        await saveProfile(user.uid, nextProfile.display_name, deviceZone, 'auto')
+        nextProfile.time_zone = deviceZone
+      }
+      const records = await loadRecords(user.uid, nextProfile.time_zone)
+      if (epoch !== authEpoch.current) return
+      setProfile(nextProfile)
+      setHabits(records.habits)
+      if (!pending && !checkinPending.current && revision === checkinRevision.current) setCheckins(records.checkins)
+      setToday(records.today)
+    } catch (cause) {
+      if (epoch === authEpoch.current) throw cause
     }
-    const records = await loadRecords(user.uid, nextProfile.time_zone)
-    setProfile(nextProfile)
-    setHabits(records.habits)
-    setCheckins(records.checkins)
-    setToday(records.today)
   }, [user, verified])
 
   useEffect(() => {
     if (!user || !verified) return
+    const epoch = authEpoch.current
     setLoading(true)
-    refresh().catch(cause => setError(cause instanceof Error ? cause.message : 'Could not load your account')).finally(() => setLoading(false))
+    refresh().catch(cause => { if (epoch === authEpoch.current) setError(cause instanceof Error ? cause.message : 'Could not load your account') }).finally(() => { if (epoch === authEpoch.current) setLoading(false) })
   }, [user, verified, refresh])
 
   useEffect(() => {
@@ -84,7 +119,10 @@ export default function App() {
   }, [user, verified, refresh])
 
   async function changeCheckin(id: string, done: boolean) {
-    if (!user || !today || busyId) return
+    if (!user || !profile || !today || checkinPending.current) return
+    const epoch = authEpoch.current
+    checkinPending.current = true
+    checkinRevision.current += 1
     const shouldCelebrate = done && completesToday(habits, checkins, today, id)
     if (!done) setCelebration(null)
     setBusyId(id); setError('')
@@ -93,15 +131,15 @@ export default function App() {
       ? [...previous.filter(item => !(item.habit_id === id && item.day === today)), { habit_id: id, user_id: user.uid, day: today, completed_at: new Date().toISOString() }]
       : previous.filter(item => !(item.habit_id === id && item.day === today)))
     try {
-      await setTodayCheckin(user.uid, id, done, today)
-      await refresh()
+      await setTodayCheckin(user.uid, id, done, today, profile.time_zone)
+      if (epoch !== authEpoch.current) return
       if (shouldCelebrate && profile && today === dateKeyInZone(new Date(), profile.time_zone)) {
         celebrationSequence.current += 1
         setCelebration(celebrationSequence.current)
       }
     }
-    catch (cause) { setCheckins(oldCheckins); setError(cause instanceof Error ? cause.message : 'Could not save completion') }
-    finally { setBusyId(null) }
+    catch (cause) { if (epoch === authEpoch.current) { checkinRevision.current += 1; setCheckins(oldCheckins); setError(cause instanceof Error ? cause.message : 'Could not save completion') } }
+    finally { if (epoch === authEpoch.current) { checkinPending.current = false; setBusyId(null) } }
   }
 
   function navigate(next: Tab) {

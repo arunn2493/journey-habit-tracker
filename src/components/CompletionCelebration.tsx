@@ -11,7 +11,7 @@ type Props = { name: string; aboveNav: boolean; onClose: () => void }
 
 export default function CompletionCelebration({ name, aboveNav, onClose }: Props) {
   useEffect(() => {
-    const timer = window.setTimeout(onClose, 4800)
+    const timer = window.setTimeout(onClose, 3000)
     return () => window.clearTimeout(timer)
   }, [onClose])
 

@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { deleteUser, getAuth, GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
-import { addDays, dateKeyInZone, plannedHabits, type Checkin, type Habit } from './dates'
+import { addDays, dateKeyInZone, type Checkin, type Habit } from './dates'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'setup-required',
@@ -106,14 +106,9 @@ export async function removeHabit(uid: string, id: string, today: string, timeZo
   await batch.commit()
 }
 
-export async function setTodayCheckin(uid: string, id: string, done: boolean, today: string): Promise<void> {
-  const profile = await loadProfile(uid)
-  if (today !== dateKeyInZone(new Date(), profile.time_zone)) throw new Error('The date changed. Please try again.')
-  const habitRef = doc(habitCollection(uid), id)
-  const habit = await getDoc(habitRef)
-  if (!habit.exists() || !plannedHabits([{ id, user_id: uid, ...habit.data() } as Habit], today).length) {
-    throw new Error('Habit is not planned for today')
-  }
+export async function setTodayCheckin(uid: string, id: string, done: boolean, today: string, timeZone: string): Promise<void> {
+  if (auth.currentUser?.uid !== uid) throw new Error('Please sign in again.')
+  if (today !== dateKeyInZone(new Date(), timeZone)) throw new Error('The date changed. Please try again.')
   const reference = doc(checkinCollection(uid), `${id}_${today}`)
   if (done) await setDoc(reference, { habit_id: id, day: today, completed_at: new Date().toISOString() })
   else await deleteDoc(reference)

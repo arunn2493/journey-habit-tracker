@@ -64,7 +64,12 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(uid)/habits/$(request.resource.data.habit_id)).data.start_date <= request.resource.data.day
           && (get(/databases/$(database)/documents/users/$(uid)/habits/$(request.resource.data.habit_id)).data.removed_on == null ||
             get(/databases/$(database)/documents/users/$(uid)/habits/$(request.resource.data.habit_id)).data.removed_on > request.resource.data.day);
-        allow update: if false;
+        allow update: if owner(uid)
+          && request.resource.data.keys().hasOnly(['habit_id', 'day', 'completed_at'])
+          && request.resource.data.keys().hasAll(['habit_id', 'day', 'completed_at'])
+          && request.resource.data.habit_id == resource.data.habit_id
+          && request.resource.data.day == resource.data.day
+          && request.resource.data.completed_at is string;
         allow delete: if owner(uid);
       }
     }

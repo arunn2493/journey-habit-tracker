@@ -8,25 +8,26 @@ export default function SwipeHabitRow({ habit, done, busy, onChange }: Props) {
   const [drag, setDrag] = useState<number | null>(null)
   const startX = useRef<number | null>(null)
   const pointerId = useRef<number | null>(null)
-  const dragValue = useRef<number | null>(null)
   const fraction = drag ?? (done ? 1 : 0)
+
+  function progress(event: PointerEvent<HTMLDivElement>): number {
+    const distance = event.clientX - startX.current!
+    const travel = Math.min(110, Math.max(72, event.currentTarget.clientWidth * .3))
+    return done ? Math.max(0, 1 + Math.min(distance, 0) / travel) : Math.min(1, Math.max(distance, 0) / travel)
+  }
 
   function move(event: PointerEvent<HTMLDivElement>) {
     if (pointerId.current !== event.pointerId || startX.current === null) return
-    const distance = event.clientX - startX.current
-    const travel = Math.max(event.currentTarget.clientWidth - 68, 120)
-    const next = done ? Math.max(0, 1 + Math.min(distance, 0) / travel) : Math.min(1, Math.max(distance, 0) / travel)
-    dragValue.current = next
-    setDrag(next)
+    setDrag(progress(event))
   }
 
   function end(event: PointerEvent<HTMLDivElement>) {
     if (pointerId.current !== event.pointerId) return
-    if (!busy && dragValue.current !== null && (done ? dragValue.current <= .35 : dragValue.current >= .65)) onChange(!done)
+    const next = startX.current === null ? null : progress(event)
     pointerId.current = null
     startX.current = null
-    dragValue.current = null
     setDrag(null)
+    if (!busy && next !== null && (done ? next <= .2 : next >= .8)) onChange(!done)
   }
 
   return <div
@@ -41,13 +42,12 @@ export default function SwipeHabitRow({ habit, done, busy, onChange }: Props) {
       if (busy) return
       pointerId.current = event.pointerId
       startX.current = event.clientX
-      dragValue.current = done ? 1 : 0
       setDrag(done ? 1 : 0)
       event.currentTarget.setPointerCapture(event.pointerId)
     }}
     onPointerMove={move}
     onPointerUp={end}
-    onPointerCancel={() => { pointerId.current = null; startX.current = null; dragValue.current = null; setDrag(null) }}
+    onPointerCancel={() => { pointerId.current = null; startX.current = null; setDrag(null) }}
     onKeyDown={event => {
       if (busy) return
       if (!done && (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onChange(true) }
