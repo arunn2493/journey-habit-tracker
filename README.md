@@ -9,6 +9,7 @@ Journey is a mobile-first web app for daily habits. The name is a working title.
 - Add a habit with chosen weekdays and an emoji; its first planned day is today or the next selected day
 - Change a schedule from today forward without choosing an effective date; review changes in the Habits activity log
 - Swipe a habit row right to complete it; swipe left to undo on the same day
+- Drag the handle beside a Today habit to reorder it; the order syncs across devices
 - Sunday-first week, month, and year calendars with a star when every planned habit was completed
 - Read-only day detail for past dates, including dated notes for removed habits and schedule changes; today's detail can undo a completion
 - Left-edge swipe to return from day detail or habit editing, and a Journey logo that opens Today
@@ -28,6 +29,8 @@ The growing island, rest days, and backfilling are outside v1.
 For visual review only, a local development build supports `/?preview=1` with invented sample data. That route is excluded from production behavior.
 
 ## Data model
+
+The profile's optional `habit_order` list stores the order chosen on Today.
 
 Each account owns a profile document at `users/{uid}`, habits at `users/{uid}/habits/{habitId}`, and check-ins at `users/{uid}/checkins/{habitId}_{YYYY-MM-DD}`. A habit's `cadence_history` preserves weekday plans for earlier dates. New habits begin on the next selected weekday, including today. Schedule edits apply from today and replace any future scheduled revision; past dates keep their original plans. The `change_log` records the date and details of habit edits. Removed habits retain their documents, so earlier calendar dates remain explainable. A rename or emoji edit updates names and emoji across historical views. If a schedule edit removes today from the plan, an existing check-in remains stored but no longer counts toward today's completion.
 

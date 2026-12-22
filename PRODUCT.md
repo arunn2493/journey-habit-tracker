@@ -12,6 +12,7 @@ Help individuals show up for daily habits and see their progress at a glance on 
 | Accounts | Google-only sign-in; editable display name; each person's data is private. Existing password accounts may need manual recovery. |
 | Habits | Done/not done on chosen weekdays; first planned day is today or the next selected weekday; emoji for each habit |
 | Interaction | Swipe right across the row to fill and complete; swipe left to undo today |
+| Habit order | Drag the handle on Today to arrange visible habits; order saves privately with the account and follows the user across devices |
 | History | No backfilling or past-day edits |
 | Progress | Today list; Sunday-first week, month, year calendars; star only when all planned habits were completed; partial day uses a half-filled circle |
 | Personalization | Today greets people with their saved display name and gives a short message suited to their progress that day |

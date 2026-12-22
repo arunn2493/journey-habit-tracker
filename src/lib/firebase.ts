@@ -20,6 +20,7 @@ export type Profile = {
   display_name: string
   time_zone: string
   time_zone_mode: 'auto' | 'manual'
+  habit_order?: string[]
 }
 
 function userRoot(uid: string) { return doc(db, 'users', uid) }
@@ -52,6 +53,12 @@ export async function loadRecords(uid: string, timeZone: string): Promise<{ habi
 export async function saveProfile(uid: string, displayName: string, timeZone: string, mode: 'auto' | 'manual'): Promise<void> {
   if (displayName.trim().length > 80) throw new Error('Display name is too long')
   await updateDoc(userRoot(uid), { display_name: displayName.trim(), time_zone: timeZone, time_zone_mode: mode })
+}
+
+export async function saveHabitOrder(uid: string, order: string[]): Promise<void> {
+  if (auth.currentUser?.uid !== uid) throw new Error('Please sign in again.')
+  if (new Set(order).size !== order.length) throw new Error('Could not save that order')
+  await updateDoc(userRoot(uid), { habit_order: order })
 }
 
 export async function addHabit(uid: string, name: string, emoji: string, weekdays: number[], today: string): Promise<void> {

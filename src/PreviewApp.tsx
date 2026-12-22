@@ -8,7 +8,7 @@ import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
 import Brand from './components/Brand'
 import CompletionCelebration from './components/CompletionCelebration'
-import { addDays, completesToday, dateKeyInZone, nextScheduledDate, type Checkin, type Habit } from './lib/dates'
+import { addDays, completesToday, dateKeyInZone, nextScheduledDate, reorderTodayHabits, type Checkin, type Habit } from './lib/dates'
 import type { Profile } from './lib/firebase'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -47,6 +47,7 @@ export default function PreviewApp() {
   const [tab, setTab] = useState<'today' | 'progress' | 'habits' | 'account'>('today')
   const [day, setDay] = useState<string | null>(null)
   const [checkins, setCheckins] = useState(sampleCheckins)
+  const [habits, setHabits] = useState(sampleHabits)
   const [formRequest, setFormRequest] = useState<'add' | null>(null)
   const [celebration, setCelebration] = useState<number | null>(null)
   const celebrationSequence = useRef(0)
@@ -54,7 +55,7 @@ export default function PreviewApp() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [tab, day])
   function changeCheckin(id: string, done: boolean) {
     if (!done) setCelebration(null)
-    else if (completesToday(sampleHabits, checkins, today, id)) {
+    else if (completesToday(habits, checkins, today, id)) {
       celebrationSequence.current += 1
       setCelebration(celebrationSequence.current)
     }
@@ -65,10 +66,10 @@ export default function PreviewApp() {
   return <div className="app-shell">
     <div className="app-topbar"><Brand onHome={() => { setDay(null); setTab('today') }} /></div>
     <main className="app-main">
-      {day ? <DayDetail day={day} today={today} habits={sampleHabits} checkins={checkins} busyId={null} onCheck={changeCheckin} onBack={() => setDay(null)} />
-        : tab === 'today' ? <TodayView displayName={profile.display_name} habits={sampleHabits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={changeCheckin} />
-        : tab === 'progress' ? <ProgressView habits={sampleHabits} checkins={checkins} today={today} onDay={setDay} />
-        : tab === 'habits' ? <HabitsView uid="preview" habits={sampleHabits} checkins={checkins} today={today} timeZone={zone} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
+      {day ? <DayDetail day={day} today={today} habits={habits} checkins={checkins} busyId={null} onCheck={changeCheckin} onBack={() => setDay(null)} />
+        : tab === 'today' ? <TodayView displayName={profile.display_name} habits={habits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={changeCheckin} onReorder={(id, targetIndex) => setHabits(current => reorderTodayHabits(current, today, id, targetIndex))} />
+        : tab === 'progress' ? <ProgressView habits={habits} checkins={checkins} today={today} onDay={setDay} />
+        : tab === 'habits' ? <HabitsView uid="preview" habits={habits} checkins={checkins} today={today} timeZone={zone} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={previewUser} profile={profile} onRefresh={async () => {}} />}
     </main>
     {celebration !== null ? <CompletionCelebration key={celebration} name={profile.display_name} aboveNav={!day} onClose={dismissCelebration} /> : null}

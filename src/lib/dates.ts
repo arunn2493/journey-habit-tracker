@@ -107,6 +107,30 @@ export function plannedHabits(habits: Habit[], day: string): Habit[] {
   })
 }
 
+export function sortHabitsByOrder(habits: Habit[], order: string[] = []): Habit[] {
+  const positions = new Map(order.map((id, index) => [id, index]))
+  return [...habits].sort((a, b) => {
+    const aPosition = positions.get(a.id)
+    const bPosition = positions.get(b.id)
+    if (aPosition !== undefined && bPosition !== undefined) return aPosition - bPosition
+    if (aPosition !== undefined) return -1
+    if (bPosition !== undefined) return 1
+    return a.created_at.localeCompare(b.created_at)
+  })
+}
+
+export function reorderTodayHabits(habits: Habit[], day: string, id: string, targetIndex: number): Habit[] {
+  const todayIds = plannedHabits(habits, day).map(habit => habit.id)
+  const from = todayIds.indexOf(id)
+  if (from < 0 || targetIndex < 0 || targetIndex >= todayIds.length || from === targetIndex) return habits
+  todayIds.splice(from, 1)
+  todayIds.splice(targetIndex, 0, id)
+  const todaySet = new Set(todayIds)
+  const byId = new Map(habits.map(habit => [habit.id, habit]))
+  let index = 0
+  return habits.map(habit => todaySet.has(habit.id) ? byId.get(todayIds[index++])! : habit)
+}
+
 export function cadenceOn(habit: Habit, day: string): number[] {
   const revisions = habit.cadence_history || []
   let selected = EVERY_DAY

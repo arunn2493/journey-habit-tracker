@@ -23,11 +23,12 @@ service cloud.firestore {
         && request.resource.data.time_zone is string
         && request.resource.data.time_zone_mode in ['auto', 'manual'];
       allow update: if owner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name', 'time_zone', 'time_zone_mode'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name', 'time_zone', 'time_zone_mode', 'habit_order'])
         && request.resource.data.display_name is string
         && request.resource.data.display_name.size() <= 80
         && request.resource.data.time_zone is string
-        && request.resource.data.time_zone_mode in ['auto', 'manual'];
+        && request.resource.data.time_zone_mode in ['auto', 'manual']
+        && request.resource.data.get('habit_order', []) is list;
       allow delete: if owner(uid);
 
       match /habits/{habitId} {

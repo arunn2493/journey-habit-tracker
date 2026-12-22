@@ -9,8 +9,8 @@ import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
 import Brand from './components/Brand'
 import CompletionCelebration from './components/CompletionCelebration'
-import { completesToday, dateKeyInZone, type Checkin, type Habit } from './lib/dates'
-import { auth, firebaseReady, loadProfile, loadRecords, saveProfile, setTodayCheckin, type Profile } from './lib/firebase'
+import { completesToday, dateKeyInZone, reorderTodayHabits, sortHabitsByOrder, type Checkin, type Habit } from './lib/dates'
+import { auth, firebaseReady, loadProfile, loadRecords, saveHabitOrder, saveProfile, setTodayCheckin, type Profile } from './lib/firebase'
 
 type Tab = 'today' | 'progress' | 'habits' | 'account'
 const tabs: { id: Tab; title: string; Icon: typeof House }[] = [
@@ -32,6 +32,7 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [formRequest, setFormRequest] = useState<'add' | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [orderBusy, setOrderBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [celebration, setCelebration] = useState<number | null>(null)
@@ -39,6 +40,7 @@ export default function App() {
   const authEpoch = useRef(0)
   const checkinRevision = useRef(0)
   const checkinPending = useRef(false)
+  const orderPending = useRef(false)
   const history = useRef<Tab[]>([])
   const edgeStart = useRef<{ x: number; y: number } | null>(null)
   const dismissCelebration = useCallback(() => setCelebration(null), [])
@@ -53,7 +55,9 @@ export default function App() {
     setCheckins([])
     setToday('')
     setBusyId(null)
+    setOrderBusy(false)
     checkinPending.current = false
+    orderPending.current = false
     checkinRevision.current += 1
     setLoading(false)
     setError('')
@@ -95,7 +99,7 @@ export default function App() {
       const records = await loadRecords(user.uid, nextProfile.time_zone)
       if (epoch !== authEpoch.current) return
       setProfile(nextProfile)
-      setHabits(records.habits)
+      if (!orderPending.current) setHabits(sortHabitsByOrder(records.habits, nextProfile.habit_order))
       if (!pending && !checkinPending.current && revision === checkinRevision.current) setCheckins(records.checkins)
       setToday(records.today)
     } catch (cause) {
@@ -142,6 +146,31 @@ export default function App() {
     finally { if (epoch === authEpoch.current) { checkinPending.current = false; setBusyId(null) } }
   }
 
+  async function changeOrder(id: string, targetIndex: number) {
+    if (!user || !profile || !today || orderPending.current) return
+    const next = reorderTodayHabits(habits, today, id, targetIndex)
+    if (next === habits) return
+    const epoch = authEpoch.current
+    const previous = habits
+    orderPending.current = true
+    setOrderBusy(true)
+    setError('')
+    setHabits(next)
+    try {
+      const order = next.map(habit => habit.id)
+      await saveHabitOrder(user.uid, order)
+      if (epoch !== authEpoch.current) return
+      setProfile(current => current ? { ...current, habit_order: order } : current)
+    } catch (cause) {
+      if (epoch === authEpoch.current) {
+        setHabits(previous)
+        setError(cause instanceof Error ? cause.message : 'Could not save habit order')
+      }
+    } finally {
+      if (epoch === authEpoch.current) { orderPending.current = false; setOrderBusy(false) }
+    }
+  }
+
   function navigate(next: Tab) {
     if (selectedDay) setSelectedDay(null)
     if (next !== tab) history.current.push(tab)
@@ -181,7 +210,7 @@ export default function App() {
     <main className="app-main">
       {error ? <div className="error-banner" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(''); refresh().catch(() => setError('Could not sync your latest progress.')) }}>Retry</button></div> : null}
       {selectedDay ? <DayDetail day={selectedDay} today={today} habits={habits} checkins={checkins} busyId={busyId} onCheck={changeCheckin} onBack={() => setSelectedDay(null)} />
-        : tab === 'today' ? <TodayView displayName={profile.display_name} habits={habits} checkins={checkins} today={today} busyId={busyId} onAdd={() => { navigate('habits'); setFormRequest('add') }} onCheck={changeCheckin} />
+        : tab === 'today' ? <TodayView displayName={profile.display_name} habits={habits} checkins={checkins} today={today} busyId={busyId} onAdd={() => { navigate('habits'); setFormRequest('add') }} onCheck={changeCheckin} onReorder={changeOrder} orderBusy={orderBusy} />
         : tab === 'progress' ? <ProgressView habits={habits} checkins={checkins} today={today} onDay={setSelectedDay} />
         : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} checkins={checkins} today={today} timeZone={profile.time_zone} onRefresh={refresh} onRemoveOptimistic={removeOptimistically} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={user} profile={profile} onRefresh={refresh} />}
