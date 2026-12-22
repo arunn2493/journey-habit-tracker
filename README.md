@@ -8,8 +8,8 @@ Journey is a mobile-first web app for daily habits. The name is a working title.
 - Private, account-owned habits and progress that sync across devices
 - Add a habit with chosen weekdays and an emoji; its first planned day is today or the next selected day
 - Change a schedule from today forward without choosing an effective date; review changes in the Habits activity log
-- Swipe a habit row right to complete it; swipe left to undo on the same day
-- Drag the handle beside a Today habit to reorder it; the order syncs across devices
+- Swipe a habit row right to complete it or left to undo; the fill follows your finger and settles on release
+- Drag the handle beside a Today habit to reorder it; other rows slide aside and the order syncs across devices
 - Sunday-first week, month, and year calendars with a star when every planned habit was completed
 - Read-only day detail for past dates, including dated notes for removed habits and schedule changes; today's detail can undo a completion
 - Left-edge swipe to return from day detail or habit editing, and a Journey logo that opens Today

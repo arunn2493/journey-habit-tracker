@@ -243,10 +243,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .section-title-row{margin:5px 0 17px}
 .small-primary-button{font-size:12px;padding:10px 12px}
 .today-list{gap:13px}
-.swipe-habit{position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;min-height:94px;padding:13px 18px;border-radius:23px;background:#e4e8cb;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:0 2px 0 #b7c6a747;transition:transform .2s,box-shadow .2s}
-.swipe-habit:before{content:"";position:absolute;z-index:-1;inset:0;right:auto;width:var(--row-fill);background:linear-gradient(105deg,#245c31,#357541);transition:width .24s ease}
-.swipe-habit--dragging:before{transition:none}
-.swipe-habit--dragging{cursor:grabbing;transform:scale(1.015);box-shadow:0 12px 26px #315b2940}
+.swipe-habit{--row-progress:0;position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;min-height:94px;padding:13px 18px;border-radius:23px;background:#e4e8cb;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;box-shadow:0 2px 0 #b7c6a747}
+.swipe-habit:before{content:"";position:absolute;z-index:-1;inset:0;width:100%;background:linear-gradient(105deg,#245c31,#357541);transform:scaleX(var(--row-progress));transform-origin:left center;transition:transform .19s ease-out}
+.swipe-habit--tracking:before{transition:none;will-change:transform}
+.swipe-habit--tracking{box-shadow:0 8px 21px #315b2930}
 .swipe-habit--done{color:#fff;background:#315f39;box-shadow:0 7px 18px #244c2b2d}
 .swipe-habit__emoji{width:48px;flex:none;font-size:33px;text-align:center;filter:drop-shadow(0 2px 1px #0002)}
 .swipe-habit__copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
@@ -254,6 +254,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .swipe-habit__copy small{font-size:11px;font-weight:700;color:#687f5a}
 .swipe-habit--done .swipe-habit__copy small{color:#d4e8cd}
 .swipe-habit__action{width:32px;flex:none;color:#e97116;display:grid;place-items:center}
+.swipe-habit__action svg{grid-area:1/1;transition:opacity .12s ease}
+.swipe-habit__check{opacity:0}
+.swipe-habit--done .swipe-habit__arrow,.swipe-habit--filling .swipe-habit__arrow{opacity:0}
+.swipe-habit--done .swipe-habit__check,.swipe-habit--filling .swipe-habit__check{opacity:1}
+.swipe-habit--filling{color:#fff}
+.swipe-habit--filling .swipe-habit__copy small{color:#d4e8cd}
+.swipe-habit--filling .swipe-habit__action{color:#fff}
 .swipe-habit--done .swipe-habit__action{color:#fff}
 .empty-state{color:#587257}
 .empty-state__mark{background:#e1e9c7;color:#3d763e}
@@ -337,13 +344,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .day-tile__symbol{height:29px;flex:none}
 .month-grid--compact .day-tile{aspect-ratio:1/1.16;min-height:0}
 .swipe-habit--done{background:#e4e8cb}
+.swipe-habit--done{--row-progress:1}
 .swipe-habit--done.swipe-habit--unfilling{color:#17351f}
 .swipe-habit--done.swipe-habit--unfilling .swipe-habit__copy small{color:#526b4c}
 .swipe-habit--done.swipe-habit--unfilling .swipe-habit__action{color:#e97116}
+.swipe-habit--done.swipe-habit--unfilling .swipe-habit__arrow{opacity:1}
+.swipe-habit--done.swipe-habit--unfilling .swipe-habit__check{opacity:0}
 .reorder-hint{margin:-5px 0 12px 1px;color:#718267;font-size:12px;font-weight:650}
-.today-reorder-item{position:relative;display:flex;align-items:stretch;gap:7px;min-width:0}
+.today-reorder-item{position:relative;display:flex;align-items:stretch;gap:7px;min-width:0;transition:transform .18s cubic-bezier(.2,.75,.25,1)}
 .today-reorder-item>.swipe-habit{flex:1;min-width:0}
-.today-reorder-item--active{z-index:5;filter:drop-shadow(0 10px 15px #2d573c3b)}
+.today-reorder-item--active{z-index:5;filter:drop-shadow(0 10px 15px #2d573c3b);transition:none}
 .today-reorder-item--before:before,.today-reorder-item--after:after{content:"";position:absolute;left:36px;right:3px;height:3px;border-radius:5px;background:#ed842d}
 .today-reorder-item--before:before{top:-8px}
 .today-reorder-item--after:after{bottom:-8px}
