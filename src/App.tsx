@@ -9,8 +9,8 @@ import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
 import Brand from './components/Brand'
 import CompletionCelebration from './components/CompletionCelebration'
-import { completesToday, dateKeyInZone, reorderTodayHabits, sortHabitsByOrder, type Checkin, type Habit } from './lib/dates'
-import { auth, firebaseReady, loadProfile, loadRecords, saveHabitOrder, saveProfile, setTodayCheckin, type Profile } from './lib/firebase'
+import { canEditDay, completesToday, dateKeyInZone, plannedHabits, reorderTodayHabits, sortHabitsByOrder, type Checkin, type Habit } from './lib/dates'
+import { auth, firebaseReady, loadProfile, loadRecords, saveHabitOrder, saveProfile, setRecentCheckin, type Profile } from './lib/firebase'
 
 type Tab = 'today' | 'progress' | 'habits' | 'account'
 const tabs: { id: Tab; title: string; Icon: typeof House }[] = [
@@ -122,20 +122,20 @@ export default function App() {
     return () => { document.removeEventListener('visibilitychange', update); clearInterval(timer) }
   }, [user, verified, refresh])
 
-  async function changeCheckin(id: string, done: boolean) {
-    if (!user || !profile || !today || checkinPending.current) return
+  async function changeCheckin(id: string, done: boolean, day = today) {
+    if (!user || !profile || !today || !canEditDay(day, today) || !plannedHabits(habits, day).some(habit => habit.id === id) || checkinPending.current) return
     const epoch = authEpoch.current
     checkinPending.current = true
     checkinRevision.current += 1
-    const shouldCelebrate = done && completesToday(habits, checkins, today, id)
-    if (!done) setCelebration(null)
+    const shouldCelebrate = day === today && done && completesToday(habits, checkins, today, id)
+    if (!done && day === today) setCelebration(null)
     setBusyId(id); setError('')
     const oldCheckins = checkins
     setCheckins(previous => done
-      ? [...previous.filter(item => !(item.habit_id === id && item.day === today)), { habit_id: id, user_id: user.uid, day: today, completed_at: new Date().toISOString() }]
-      : previous.filter(item => !(item.habit_id === id && item.day === today)))
+      ? [...previous.filter(item => !(item.habit_id === id && item.day === day)), { habit_id: id, user_id: user.uid, day, completed_at: new Date().toISOString() }]
+      : previous.filter(item => !(item.habit_id === id && item.day === day)))
     try {
-      await setTodayCheckin(user.uid, id, done, today, profile.time_zone)
+      await setRecentCheckin(user.uid, id, done, day, today, profile.time_zone)
       if (epoch !== authEpoch.current) return
       if (shouldCelebrate && profile && today === dateKeyInZone(new Date(), profile.time_zone)) {
         celebrationSequence.current += 1

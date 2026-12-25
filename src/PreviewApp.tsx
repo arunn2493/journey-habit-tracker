@@ -8,7 +8,7 @@ import ProgressView from './components/ProgressView'
 import TodayView from './components/TodayView'
 import Brand from './components/Brand'
 import CompletionCelebration from './components/CompletionCelebration'
-import { addDays, completesToday, dateKeyInZone, nextScheduledDate, reorderTodayHabits, type Checkin, type Habit } from './lib/dates'
+import { addDays, canEditDay, completesToday, dateKeyInZone, nextScheduledDate, plannedHabits, reorderTodayHabits, type Checkin, type Habit } from './lib/dates'
 import type { Profile } from './lib/firebase'
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -53,15 +53,16 @@ export default function PreviewApp() {
   const celebrationSequence = useRef(0)
   const dismissCelebration = useCallback(() => setCelebration(null), [])
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [tab, day])
-  function changeCheckin(id: string, done: boolean) {
-    if (!done) setCelebration(null)
-    else if (completesToday(habits, checkins, today, id)) {
+  function changeCheckin(id: string, done: boolean, targetDay = today) {
+    if (!canEditDay(targetDay, today) || !plannedHabits(habits, targetDay).some(habit => habit.id === id)) return
+    if (!done && targetDay === today) setCelebration(null)
+    else if (targetDay === today && done && completesToday(habits, checkins, today, id)) {
       celebrationSequence.current += 1
       setCelebration(celebrationSequence.current)
     }
     setCheckins(previous => done
-      ? [...previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)), { habit_id: id, user_id: 'preview', day: today, completed_at: created }]
-      : previous.filter(checkin => !(checkin.habit_id === id && checkin.day === today)))
+      ? [...previous.filter(checkin => !(checkin.habit_id === id && checkin.day === targetDay)), { habit_id: id, user_id: 'preview', day: targetDay, completed_at: created }]
+      : previous.filter(checkin => !(checkin.habit_id === id && checkin.day === targetDay)))
   }
   return <div className="app-shell">
     <div className="app-topbar"><Brand onHome={() => { setDay(null); setTab('today') }} /></div>

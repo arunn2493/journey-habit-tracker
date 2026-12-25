@@ -63,6 +63,10 @@ export function addDays(key: string, days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
+export function canEditDay(day: string, today: string): boolean {
+  return day >= addDays(today, -2) && day <= today
+}
+
 export function isScheduledDate(key: string, weekdays: number[], earliest: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || key < earliest) return false
   const date = dateFromKey(key)
