@@ -7,9 +7,9 @@ import HabitActivity from './HabitActivity'
 
 const EMOJIS = '💧 📚 🏃 🧘 💪 🚶 🚴 🏊 🏋️ 🧎 🧠 ✍️ 📝 🎨 🎵 🎹 🎸 🎧 📖 🗣️ 🌱 🌿 🪴 ☀️ 🌅 🌙 😴 🛏️ 🚿 🪥 🧹 🧺 🍎 🥦 🥗 🍳 🥤 ☕ 🍵 🥛 💊 🩺 ❤️ 🫶 🙏 😊 😌 🐕 🐈 🐾 👨‍👩‍👧 💬 📞 💌 💻 📵 ⏰ 🎯 ✅ 🧩 ♟️ 💰 💸 🧾 🛒 👩‍🍳 🍲 🌍 ♻️ 🚗 🚌 🏡 🕯️ 🧴 🧘‍♀️ 🤸 🥊 🏀 ⚽ 🏸 🏓 🥾 🏕️ 🌻 🎬 📷 🧵'.split(' ')
 
-type Props = { uid: string; habits: Habit[]; checkins: Checkin[]; today: string; timeZone: string; onRefresh: () => Promise<void>; onRemoveOptimistic: (id: string) => () => void; formRequest: 'add' | null; onClearRequest: () => void }
+type Props = { uid: string; habits: Habit[]; checkins: Checkin[]; today: string; timeZone: string; onAdded: (habit: Habit) => void; onRefresh: () => Promise<void>; onRemoveOptimistic: (id: string) => () => void; formRequest: 'add' | null; onClearRequest: () => void }
 
-export default function HabitsView({ uid, habits, checkins, today, timeZone, onRefresh, onRemoveOptimistic, formRequest, onClearRequest }: Props) {
+export default function HabitsView({ uid, habits, checkins, today, timeZone, onAdded, onRefresh, onRemoveOptimistic, formRequest, onClearRequest }: Props) {
   const [editing, setEditing] = useState<Habit | 'add' | null>(null)
   const [name, setName] = useState('')
   const [emoji, setEmoji] = useState('💧')
@@ -52,9 +52,13 @@ export default function HabitsView({ uid, habits, checkins, today, timeZone, onR
     if (!editing) return
     setBusy(true); setError('')
     try {
-      if (editing === 'add') await addHabit(uid, name, emoji, weekdays, today)
-      else await updateHabit(uid, editing.id, name, emoji, weekdays, today)
-      await onRefresh()
+      if (editing === 'add') {
+        const habit = await addHabit(uid, name, emoji, weekdays, today, timeZone)
+        onAdded(habit)
+      } else {
+        await updateHabit(uid, editing.id, name, emoji, weekdays, today)
+        await onRefresh()
+      }
       setEditing(null)
       setActivityOpen(false)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save habit') }

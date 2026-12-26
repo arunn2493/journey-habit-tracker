@@ -61,9 +61,9 @@ export async function saveHabitOrder(uid: string, order: string[]): Promise<void
   await updateDoc(userRoot(uid), { habit_order: order })
 }
 
-export async function addHabit(uid: string, name: string, emoji: string, weekdays: number[], today: string): Promise<void> {
-  const profile = await loadProfile(uid)
-  if (today !== dateKeyInZone(new Date(), profile.time_zone)) throw new Error('The date changed. Please try again.')
+export async function addHabit(uid: string, name: string, emoji: string, weekdays: number[], today: string, timeZone: string): Promise<Habit> {
+  if (auth.currentUser?.uid !== uid) throw new Error('Please sign in again.')
+  if (today !== dateKeyInZone(new Date(), timeZone)) throw new Error('The date changed. Please try again.')
   const clean = name.trim()
   if (!clean || clean.length > 80) throw new Error('Use a name of 1 to 80 characters')
   if (!emoji || emoji.length > 16) throw new Error('Choose one emoji')
@@ -71,7 +71,9 @@ export async function addHabit(uid: string, name: string, emoji: string, weekday
   const startDate = nextScheduledDate(today, weekdays)!
   const reference = doc(habitCollection(uid))
   const now = new Date().toISOString()
-  await setDoc(reference, { name: clean, emoji, cadence_history: [{ effective_from: startDate, weekdays, changed_on: today }], change_log: [{ changed_at: now, day: today, kind: 'created', to: describeWeekdays(weekdays) }], start_date: startDate, removed_on: null, created_at: now, updated_at: now })
+  const record: Omit<Habit, 'id' | 'user_id'> = { name: clean, emoji, cadence_history: [{ effective_from: startDate, weekdays, changed_on: today }], change_log: [{ changed_at: now, day: today, kind: 'created', to: describeWeekdays(weekdays) }], start_date: startDate, removed_on: null, created_at: now, updated_at: now }
+  await setDoc(reference, record)
+  return { ...record, id: reference.id, user_id: uid }
 }
 
 function validWeekdays(days: number[]): boolean {

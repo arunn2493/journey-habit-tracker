@@ -37,6 +37,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [celebration, setCelebration] = useState<number | null>(null)
   const celebrationSequence = useRef(0)
+  const habitRevision = useRef(0)
   const authEpoch = useRef(0)
   const checkinRevision = useRef(0)
   const checkinPending = useRef(false)
@@ -89,6 +90,7 @@ export default function App() {
     const revision = checkinRevision.current
     const pending = checkinPending.current
     try {
+      const revisionAtLoad = habitRevision.current
       const nextProfile = await loadProfile(user.uid)
       if (epoch !== authEpoch.current) return
       const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -99,7 +101,7 @@ export default function App() {
       const records = await loadRecords(user.uid, nextProfile.time_zone)
       if (epoch !== authEpoch.current) return
       setProfile(nextProfile)
-      if (!orderPending.current) setHabits(sortHabitsByOrder(records.habits, nextProfile.habit_order))
+      if (revisionAtLoad === habitRevision.current && !orderPending.current) setHabits(sortHabitsByOrder(records.habits, nextProfile.habit_order))
       if (!pending && !checkinPending.current && revision === checkinRevision.current) setCheckins(records.checkins)
       setToday(records.today)
     } catch (cause) {
@@ -212,7 +214,11 @@ export default function App() {
       {selectedDay ? <DayDetail day={selectedDay} today={today} habits={habits} checkins={checkins} busyId={busyId} onCheck={changeCheckin} onBack={() => setSelectedDay(null)} />
         : tab === 'today' ? <TodayView displayName={profile.display_name} habits={habits} checkins={checkins} today={today} busyId={busyId} onAdd={() => { navigate('habits'); setFormRequest('add') }} onCheck={changeCheckin} onReorder={changeOrder} orderBusy={orderBusy} />
         : tab === 'progress' ? <ProgressView habits={habits} checkins={checkins} today={today} onDay={setSelectedDay} />
-        : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} checkins={checkins} today={today} timeZone={profile.time_zone} onRefresh={refresh} onRemoveOptimistic={removeOptimistically} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
+        : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} checkins={checkins} today={today} timeZone={profile.time_zone} onAdded={habit => {
+          if (auth.currentUser?.uid !== habit.user_id) return
+          habitRevision.current += 1
+          setHabits(items => items.some(item => item.id === habit.id) ? items : [...items, habit])
+        }} onRefresh={refresh} onRemoveOptimistic={removeOptimistically} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={user} profile={profile} onRefresh={refresh} />}
     </main>
     {celebration !== null && profile ? <CompletionCelebration key={celebration} name={profile.display_name} aboveNav={!selectedDay} onClose={dismissCelebration} /> : null}

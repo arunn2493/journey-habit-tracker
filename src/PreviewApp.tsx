@@ -70,7 +70,7 @@ export default function PreviewApp() {
       {day ? <DayDetail day={day} today={today} habits={habits} checkins={checkins} busyId={null} onCheck={changeCheckin} onBack={() => setDay(null)} />
         : tab === 'today' ? <TodayView displayName={profile.display_name} habits={habits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={changeCheckin} onReorder={(id, targetIndex) => setHabits(current => reorderTodayHabits(current, today, id, targetIndex))} />
         : tab === 'progress' ? <ProgressView habits={habits} checkins={checkins} today={today} onDay={setDay} />
-        : tab === 'habits' ? <HabitsView uid="preview" habits={habits} checkins={checkins} today={today} timeZone={zone} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
+        : tab === 'habits' ? <HabitsView uid="preview" habits={habits} checkins={checkins} today={today} timeZone={zone} onAdded={habit => setHabits(items => [...items, habit])} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={previewUser} profile={profile} onRefresh={async () => {}} />}
     </main>
     {celebration !== null ? <CompletionCelebration key={celebration} name={profile.display_name} aboveNav={!day} onClose={dismissCelebration} /> : null}
