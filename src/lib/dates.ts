@@ -190,6 +190,31 @@ export function dayProgress(habits: Habit[], checkins: Checkin[], day: string, t
   return { planned, completedIds, done, total, status }
 }
 
+export function streaks(habits: Habit[], checkins: Checkin[], today: string) {
+  const byDay = new Map<string, Checkin[]>()
+  let first = today
+  for (const item of checkins) {
+    if (item.day > today) continue
+    if (item.day < first) first = item.day
+    const entries = byDay.get(item.day) ?? []
+    entries.push(item)
+    byDay.set(item.day, entries)
+  }
+
+  let current = 0
+  let best = 0
+  for (let day = first; day <= today; day = addDays(day, 1)) {
+    const { status } = dayProgress(habits, byDay.get(day) ?? [], day, today)
+    if (status === 'complete') {
+      current += 1
+      best = Math.max(current, best)
+    } else if (day < today && status !== 'empty') {
+      current = 0
+    }
+  }
+  return { current, best }
+}
+
 export function completesToday(habits: Habit[], checkins: Checkin[], today: string, habitId: string): boolean {
   const { planned, completedIds, done, total } = dayProgress(habits, checkins, today, today)
   return total > 0 && done === total - 1 && planned.some(habit => habit.id === habitId && !completedIds.has(habitId))
