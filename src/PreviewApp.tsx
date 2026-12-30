@@ -44,6 +44,7 @@ const profile: Profile = { id: 'preview', display_name: 'Alex', time_zone: zone,
 const previewUser = { uid: 'preview', email: 'alex@example.com' } as User
 
 export default function PreviewApp() {
+  const [symbol, setSymbol] = useState<'star' | 'chain'>('star')
   const [tab, setTab] = useState<'today' | 'progress' | 'habits' | 'account'>('today')
   const [day, setDay] = useState<string | null>(null)
   const [checkins, setCheckins] = useState(sampleCheckins)
@@ -69,7 +70,7 @@ export default function PreviewApp() {
     <main className="app-main">
       {day ? <DayDetail day={day} today={today} habits={habits} checkins={checkins} busyId={null} onCheck={changeCheckin} onBack={() => setDay(null)} />
         : tab === 'today' ? <TodayView displayName={profile.display_name} habits={habits} checkins={checkins} today={today} busyId={null} onAdd={() => { setTab('habits'); setFormRequest('add') }} onCheck={changeCheckin} onReorder={(id, targetIndex) => setHabits(current => reorderTodayHabits(current, today, id, targetIndex))} />
-        : tab === 'progress' ? <ProgressView habits={habits} checkins={checkins} today={today} onDay={setDay} />
+        : tab === 'progress' ? <ProgressView symbol={symbol} onSymbol={setSymbol} habits={habits} checkins={checkins} today={today} onDay={setDay} />
         : tab === 'habits' ? <HabitsView uid="preview" habits={habits} checkins={checkins} today={today} timeZone={zone} onAdded={habit => setHabits(items => [...items, habit])} onRefresh={async () => {}} onRemoveOptimistic={() => () => {}} formRequest={formRequest} onClearRequest={() => setFormRequest(null)} />
         : <AccountView user={previewUser} profile={profile} onRefresh={async () => {}} />}
     </main>

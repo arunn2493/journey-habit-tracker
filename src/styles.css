@@ -398,3 +398,24 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .activity-emoji{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:#e9edda;font-size:19px}
 .activity-card strong{display:block;color:#254a2e;font-size:15px;line-height:1.3}
 .activity-card p{margin:4px 0 0;color:#61765e;font-size:13px;line-height:1.45}
+
+.symbol-choice,.symbol-choice div,.symbol-choice button{display:flex;align-items:center}
+.symbol-choice{justify-content:space-between;margin:0 0 18px;font-size:14px}
+.symbol-choice div{background:#eeefdc;border-radius:24px;padding:3px}
+.symbol-choice button{border:none;background:transparent;border-radius:22px;padding:9px 12px;gap:5px;font-weight:700;color:#315d38}
+.symbol-choice button[aria-pressed=true]{background:#d4e6bc;box-shadow:0 1px 4px #25482724}
+.day-tile__symbol{width:100%;position:relative;pointer-events:none}
+.day-tile__symbol svg{max-width:87%;height:auto}
+.day-tile__symbol::before,.day-tile__symbol::after{position:absolute;top:50%;width:calc(50% + 6px);color:#327339}
+:is(.left-solid,.left-dots) .day-tile__symbol::before{content:"";left:-6px}
+:is(.right-solid,.right-dots) .day-tile__symbol::after{content:"";right:-6px}
+.left-solid .day-tile__symbol::before,.right-solid .day-tile__symbol::after{border-top:2px solid;width:max(6px,calc(50% - 5px))}
+.left-dots .day-tile__symbol::before,.right-dots .day-tile__symbol::after,.dots-key{border-top:3px dotted #327339}
+.dots-key{width:16px}
+.day-tile--complete .day-tile__symbol::before,.day-tile--complete .day-tile__symbol::after{width:max(6px,calc(50% - 5px))}
+.enter-link .day-tile__symbol::before,.exit-link .day-tile__symbol::after{content:"›";font: bold 15px/12px Arial;border:none;height:12px;top:calc(50% - 6px);width:10px}
+.enter-link .day-tile__symbol::before{left:-5px}
+.exit-link .day-tile__symbol::after{right:-5px}
+.enter-link.left-dots .day-tile__symbol::before,.exit-link.right-dots .day-tile__symbol::after{content:"··›";width:18px}
+.month-grid--compact [class*="-dots"].day-tile--empty .day-tile__symbol{background:radial-gradient(circle,#327339 1px,transparent 2px) center/5px 5px repeat-x}
+.month-grid--compact .day-tile__symbol::before,.month-grid--compact .day-tile__symbol::after{display:none}

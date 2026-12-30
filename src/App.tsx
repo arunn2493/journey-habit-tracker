@@ -10,7 +10,7 @@ import TodayView from './components/TodayView'
 import Brand from './components/Brand'
 import CompletionCelebration from './components/CompletionCelebration'
 import { canEditDay, completesToday, dateKeyInZone, plannedHabits, reorderTodayHabits, sortHabitsByOrder, type Checkin, type Habit } from './lib/dates'
-import { auth, firebaseReady, loadProfile, loadRecords, saveHabitOrder, saveProfile, setRecentCheckin, type Profile } from './lib/firebase'
+import { auth, firebaseReady, loadProfile, loadRecords, saveSymbol, saveHabitOrder, saveProfile, setRecentCheckin, type Profile } from './lib/firebase'
 
 type Tab = 'today' | 'progress' | 'habits' | 'account'
 const tabs: { id: Tab; title: string; Icon: typeof House }[] = [
@@ -38,6 +38,7 @@ export default function App() {
   const [celebration, setCelebration] = useState<number | null>(null)
   const celebrationSequence = useRef(0)
   const habitRevision = useRef(0)
+  const symbolRevision = useRef(0)
   const authEpoch = useRef(0)
   const checkinRevision = useRef(0)
   const checkinPending = useRef(false)
@@ -91,6 +92,7 @@ export default function App() {
     const pending = checkinPending.current
     try {
       const revisionAtLoad = habitRevision.current
+      const symbolAtLoad = symbolRevision.current
       const nextProfile = await loadProfile(user.uid)
       if (epoch !== authEpoch.current) return
       const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -100,7 +102,7 @@ export default function App() {
       }
       const records = await loadRecords(user.uid, nextProfile.time_zone)
       if (epoch !== authEpoch.current) return
-      setProfile(nextProfile)
+      setProfile(current => current && symbolAtLoad !== symbolRevision.current ? { ...nextProfile, completion_symbol: current.completion_symbol } : nextProfile)
       if (revisionAtLoad === habitRevision.current && !orderPending.current) setHabits(sortHabitsByOrder(records.habits, nextProfile.habit_order))
       if (!pending && !checkinPending.current && revision === checkinRevision.current) setCheckins(records.checkins)
       setToday(records.today)
@@ -173,6 +175,22 @@ export default function App() {
     }
   }
 
+  async function chooseSymbol(symbol: 'star' | 'chain') {
+    if (!user || !profile) return
+    const epoch = authEpoch.current
+    const revision = ++symbolRevision.current
+    setProfile({ ...profile, completion_symbol: symbol })
+    try {
+      await saveSymbol(user.uid, symbol)
+    } catch {
+      if (epoch !== authEpoch.current || revision !== symbolRevision.current) return
+      setError('Could not save your calendar choice. Please try again.')
+      await refresh().catch(() => setProfile(current => current && ({ ...current, completion_symbol: profile.completion_symbol })))
+    } finally {
+      symbolRevision.current += 1
+    }
+  }
+
   function navigate(next: Tab) {
     if (selectedDay) setSelectedDay(null)
     if (next !== tab) history.current.push(tab)
@@ -213,7 +231,7 @@ export default function App() {
       {error ? <div className="error-banner" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(''); refresh().catch(() => setError('Could not sync your latest progress.')) }}>Retry</button></div> : null}
       {selectedDay ? <DayDetail day={selectedDay} today={today} habits={habits} checkins={checkins} busyId={busyId} onCheck={changeCheckin} onBack={() => setSelectedDay(null)} />
         : tab === 'today' ? <TodayView displayName={profile.display_name} habits={habits} checkins={checkins} today={today} busyId={busyId} onAdd={() => { navigate('habits'); setFormRequest('add') }} onCheck={changeCheckin} onReorder={changeOrder} orderBusy={orderBusy} />
-        : tab === 'progress' ? <ProgressView habits={habits} checkins={checkins} today={today} onDay={setSelectedDay} />
+        : tab === 'progress' ? <ProgressView symbol={profile.completion_symbol} onSymbol={chooseSymbol} habits={habits} checkins={checkins} today={today} onDay={setSelectedDay} />
         : tab === 'habits' ? <HabitsView uid={user.uid} habits={habits} checkins={checkins} today={today} timeZone={profile.time_zone} onAdded={habit => {
           if (auth.currentUser?.uid !== habit.user_id) return
           habitRevision.current += 1
