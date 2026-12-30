@@ -28,6 +28,29 @@ function ChainIcon({ compact = false }) {
   </svg>
 }
 
+function CalendarLink({ day, classes }: { day: string; classes: string }) {
+  const id = useId()
+  const left = classes.includes('left-solid') && !classes.includes('enter-link')
+  const right = classes.includes('right-solid') && !classes.includes('exit-link')
+  // Alternate the apparent tilt of successive links, including across month boundaries.
+  const height = (dateFromKey(day).getTime() / 86400000 | 0) % 2 === 0 ? 6 : 3.6
+  const previousHeight = height === 6 ? 3.6 : 6
+  const start = left ? -6 : 4
+  const end = right ? 60 : 50
+  const path = `M${start + height} 12 H${end - height} a${height} ${height} 0 0 0 0 ${-2*height} H${start + height} a${height} ${height} 0 0 0 0 ${2*height}`
+  const ring = (shape: string) => <g fill="none">
+    <path d={shape} stroke="#174c2b" strokeWidth="5"/>
+    <path d={shape} stroke={`url(#${id})`} strokeWidth="3.4"/>
+  </g>
+  return <svg className="calendar-link" viewBox="0 -6 54 30" aria-hidden="true">
+    <defs><linearGradient id={id} x2="0" y2="1">
+      <stop stopColor="#aedc97"/><stop offset=".45" stopColor="#509753"/><stop offset="1" stopColor="#30733c"/>
+    </linearGradient></defs>
+    {ring(path)}
+    {left && ring(`M-6 ${6+previousHeight} H${6-previousHeight} a${previousHeight} ${previousHeight} 0 0 0 ${previousHeight} ${-previousHeight}`)}
+  </svg>
+}
+
 function DayTile({ day, habits, checkins, today, onDay, compact = false }: Props & { day: string; compact?: boolean }) {
   const chain = useContext(ChainContext)
   const { status } = dayProgress(habits, checkins, day, today)
@@ -39,7 +62,7 @@ function DayTile({ day, habits, checkins, today, onDay, compact = false }: Props
       aria-label={`${formatDate(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}: ${status === 'complete' ? 'all habits complete' : status === 'partial' ? 'some habits complete' : status === 'missed' ? 'no habits complete' : status === 'empty' ? 'no habits planned' : 'upcoming'}`}
     >
       <span className="day-tile__number">{Number(day.slice(-2))}</span>
-      <span className="day-tile__symbol" aria-hidden="true">{status === 'complete' ? chain ? <ChainIcon compact={compact} /> : <CompleteStar compact={compact} /> : status === 'partial' ? <span className="partial-mark" /> : status === 'empty' ? chain?.has(day) ? null : <span className="empty-mark" /> : status === 'missed' ? <span className="missed-mark" /> : null}</span>
+      <span className="day-tile__symbol" aria-hidden="true">{status === 'complete' ? chain ? <CalendarLink day={day} classes={chain.get(day) || ""} /> : <CompleteStar compact={compact} /> : status === 'partial' ? <span className="partial-mark" /> : status === 'empty' ? chain?.has(day) ? null : <span className="empty-mark" /> : status === 'missed' ? <span className="missed-mark" /> : null}</span>
     </button>
   )
 }

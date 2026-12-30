@@ -406,16 +406,40 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .symbol-choice button[aria-pressed=true]{background:#d4e6bc;box-shadow:0 1px 4px #25482724}
 .day-tile__symbol{width:100%;position:relative;pointer-events:none}
 .day-tile__symbol svg{max-width:87%;height:auto}
-.day-tile__symbol::before,.day-tile__symbol::after{position:absolute;top:50%;width:calc(50% + 6px);color:#327339}
-:is(.left-solid,.left-dots) .day-tile__symbol::before{content:"";left:-6px}
-:is(.right-solid,.right-dots) .day-tile__symbol::after{content:"";right:-6px}
-.left-solid .day-tile__symbol::before,.right-solid .day-tile__symbol::after{border-top:2px solid;width:max(6px,calc(50% - 5px))}
-.left-dots .day-tile__symbol::before,.right-dots .day-tile__symbol::after,.dots-key{border-top:3px dotted #327339}
+
+.day-tile__symbol .calendar-link {
+  position:absolute;
+  width:calc(100% + 9px);
+  max-width:none;
+  overflow:visible;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+}
+.day-tile__symbol::before,.day-tile__symbol::after {
+  position:absolute;
+  top:50%;
+  width:calc(50% + 5px);
+  color:#327339;
+}
+.left-dots .day-tile__symbol::before,.right-dots .day-tile__symbol::after,.dots-key {
+  content:"";
+  border-top:3px dotted #327339;
+  margin-top:-1.5px;
+}
 .dots-key{width:16px}
-.day-tile--complete .day-tile__symbol::before,.day-tile--complete .day-tile__symbol::after{width:max(6px,calc(50% - 5px))}
-.enter-link .day-tile__symbol::before,.exit-link .day-tile__symbol::after{content:"›";font: bold 15px/12px Arial;border:none;height:12px;top:calc(50% - 6px);width:10px}
+.left-dots .day-tile__symbol::before{left:-5px}
+.right-dots .day-tile__symbol::after{right:-5px}
+.day-tile--complete .day-tile__symbol::before,.day-tile--complete .day-tile__symbol::after{width:10%}
+.enter-link .day-tile__symbol::before,.exit-link .day-tile__symbol::after {
+  content:"›";
+  font:bold 15px/12px Arial;
+  border:none;
+  width:10px;
+  margin-top:-6px;
+}
 .enter-link .day-tile__symbol::before{left:-5px}
 .exit-link .day-tile__symbol::after{right:-5px}
 .enter-link.left-dots .day-tile__symbol::before,.exit-link.right-dots .day-tile__symbol::after{content:"··›";width:18px}
-.month-grid--compact [class*="-dots"].day-tile--empty .day-tile__symbol{background:radial-gradient(circle,#327339 1px,transparent 2px) center/5px 5px repeat-x}
-.month-grid--compact .day-tile__symbol::before,.month-grid--compact .day-tile__symbol::after{display:none}
+.month-grid--compact .day-tile__symbol::before,.month-grid--compact .day-tile__symbol::after{font-size:10px;width:50%}
+.month-grid--compact .day-tile--complete .day-tile__symbol::before,.month-grid--compact .day-tile--complete .day-tile__symbol::after{width:6px;content:""}
