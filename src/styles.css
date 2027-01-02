@@ -448,9 +448,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 .insights .text-back {margin-bottom:18px}
 .insights>p {color:#596d53;margin:10px 0 22px;font-size:14px}
 .insight-summary,.insights aside {background:#e2eacb;border-radius:18px;padding:16px}
-.insight-summary>div {justify-content:flex-start;font-weight:700;gap:14px}
-.insight-summary strong {font-size:42px;color:#286836;letter-spacing:-2px}
-.insight-summary p {margin:12px 0 0;border-top:1px solid #c4d3aa;padding-top:12px;font-size:13px}
+.insight-summary {padding:10px 14px;border-radius:14px}
+.insight-summary>div {justify-content:flex-start;font-weight:700;gap:8px;font-size:15px}
+.insight-summary strong {font-size:24px;color:#286836;letter-spacing:-1px;white-space:nowrap}
+.insight-summary p {margin:3px 0 0;font-size:clamp(11px,3.2vw,13px)}
 .insights h2 {font-size:20px;margin:28px 0 18px}
 .insight-habit {margin-bottom:20px}
 .insight-habit span {flex:none;font-size:14px;font-weight:700}

@@ -3,8 +3,19 @@ import { addDays, cadenceOn, dateFromKey, dayProgress, type Habit, type Checkin 
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 function period(habits: Habit[], checkins: Checkin[], start: string, today: string) {
-  const rows = habits.map(habit => ({ habit, done: 0, total: 0, misses: Array<number>(7).fill(0) }))
-  const byId = new Map(rows.map(row => [row.habit.id, row]))
+  const groups = new Map<string, { habit: Habit; done: number; total: number; misses: number[]; schedule: Set<number> }>()
+  for (const habit of habits) {
+    const name = habit.name.trim()
+    const key = name.toLowerCase()
+    const row = groups.get(key) ?? {
+      habit: { ...habit, name }, done: 0, total: 0, misses: Array<number>(7).fill(0), schedule: new Set<number>()
+    }
+    if (!habit.removed_on) {
+      row.habit = { ...habit, name }
+      for (const weekday of cadenceOn(habit, today)) row.schedule.add(weekday)
+    }
+    groups.set(key, row)
+  }
   const completeDays = Array<number>(7).fill(0)
   let done = 0
   let total = 0
@@ -12,18 +23,26 @@ function period(habits: Habit[], checkins: Checkin[], start: string, today: stri
     const day = addDays(start, i)
     const weekday = dateFromKey(day).getUTCDay()
     const progress = dayProgress(habits, checkins, day, today)
-    done += progress.done
-    total += progress.total
-    if (progress.status === 'complete') completeDays[weekday]++
+    // Overlapping copies share one planned day and either check-in counts.
+    const planned = new Map<string, boolean>()
     for (const habit of progress.planned) {
-      const row = byId.get(habit.id)!
+      const key = habit.name.trim().toLowerCase()
+      planned.set(key, planned.get(key) || progress.completedIds.has(habit.id))
+    }
+    total += planned.size
+    if (planned.size && [...planned.values()].every(Boolean)) completeDays[weekday]++
+    for (const [key, completed] of planned) {
+      const row = groups.get(key)!
       row.total++
-      if (progress.completedIds.has(habit.id)) row.done++
+      if (completed) {
+        row.done++
+        done++
+      }
       else row.misses[weekday]++
     }
   }
   return {
-    rows: rows.filter(row => row.total).sort((a, b) => a.done / a.total - b.done / b.total),
+    rows: [...groups.values()].filter(row => row.total).sort((a, b) => a.done / a.total - b.done / b.total),
     rate: total ? Math.round(100 * done / total) : null,
     completeDays,
   }
@@ -40,7 +59,7 @@ export function insights(habits: Habit[], checkins: Checkin[], today: string) {
   let suggestion = null
   if (candidate) {
     const { habit, misses, done, total } = candidate
-    const schedule = cadenceOn(habit, today)
+    const schedule = [...candidate.schedule]
     const source = misses.findIndex((count, i) => count === Math.max(...misses) && count >= 3 && schedule.includes(i))
     const target = weekdays.map((_, i) => i)
       .filter(i => !schedule.includes(i) && completeDays[i] >= 3)

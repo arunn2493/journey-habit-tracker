@@ -14,8 +14,8 @@ export default function Insights({ habits, checkins, today, onBack }: Props) {
     <p>Last 4 weeks · {date(start)} – {date(end)}</p>
     {rate === null ? <p>No habits were planned in the last four weeks.</p> : <>
       <div className="insight-summary">
-        <div><strong>{rate}%</strong> of planned habits completed</div>
-        {delta !== null && <p>{delta === 0 ? 'Same as' : <><b>{delta > 0 ? '↑' : '↓'} {Math.abs(delta)} {Math.abs(delta) === 1 ? 'point' : 'points'}</b> from</>} {previous}% the previous 4 weeks</p>}
+        <div><strong>{rate}%</strong> completed</div>
+        {delta !== null && <p>{delta === 0 ? 'Same as last 4 weeks' : <><b>{delta > 0 ? '↑' : '↓'} {Math.abs(delta)} {Math.abs(delta) === 1 ? 'point' : 'points'}</b> vs. prior 4 weeks ({previous}%)</>}</p>}
       </div>
       <h2>How each habit went</h2>
       {rows.map(({habit, done, total}) => <div key={habit.id} className="insight-habit">
