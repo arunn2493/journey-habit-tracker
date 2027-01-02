@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight, Flame, Trophy } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import Insights from './Insights'
+import { ChartNoAxesColumnIncreasing, ChevronLeft, ChevronRight, Flame, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Checkin, Habit } from '../lib/dates'
 import { streaks, addDays, dateFromKey, datesInMonth, dayProgress, formatDate, monthKey, shiftMonth, startOfWeek } from '../lib/dates'
 
@@ -51,6 +52,7 @@ function StreakRow({ habits, checkins, today }: Pick<Props, 'habits' | 'checkins
 }
 
 export default function ProgressView({ habits, checkins, today, onDay }: Props) {
+  const [showInsights, setShowInsights] = useState(false)
   const [grain, setGrain] = useState<Grain>('month')
   const [cursor, setCursor] = useState(today)
   const currentMonth = monthKey(cursor)
@@ -68,9 +70,20 @@ export default function ProgressView({ habits, checkins, today, onDay }: Props) 
     ? `${formatDate(weekDates[0], { month: 'short', day: 'numeric' })} – ${formatDate(weekDates[6], { month: 'short', day: 'numeric', year: 'numeric' })}`
     : grain === 'month' ? formatDate(`${currentMonth}-01`, { month: 'long', year: 'numeric' }) : String(currentYear)
 
+  useEffect(() => {
+    if (!showInsights) return
+    const back = () => setShowInsights(false)
+    window.addEventListener('journey:back', back)
+    return () => window.removeEventListener('journey:back', back)
+  }, [showInsights])
+
+  if (showInsights) return <Insights habits={habits} checkins={checkins} today={today} onBack={() => setShowInsights(false)} />
+
   return (
     <section className="screen progress-screen">
-      <div className="progress-head"><h1>Progress</h1><p>Every day you show up counts.</p></div>
+      <div className="progress-head"><div className="progress-title"><h1>Progress</h1>
+        <button onClick={() => setShowInsights(true)}><ChartNoAxesColumnIncreasing size={17} aria-hidden="true"/>Insights</button>
+      </div><p>Every day you show up counts.</p></div>
       <div className="grain-tabs" role="tablist" aria-label="Calendar view">
         {(['week', 'month', 'year'] as Grain[]).map(option => <button key={option} type="button" role="tab" aria-selected={grain === option} className={grain === option ? 'active' : ''} onClick={() => { setGrain(option); setCursor(today) }}>{option[0].toUpperCase() + option.slice(1)}</button>)}
       </div>

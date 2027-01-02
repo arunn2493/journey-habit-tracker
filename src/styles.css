@@ -428,3 +428,35 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#ed7
 @media(max-width:360px) {
   .streak-row span { gap:3px }
 }
+
+.progress-title,.progress-title button,.insight-habit>div:first-child,.insight-summary>div {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+}
+.progress-title button {
+  background:#e2eacb;
+  border:0;
+  color:#286836;
+  border-radius:24px;
+  padding:12px 14px;
+  font-weight:800;
+  font-size:14px;
+}
+.insights {padding-top:16px;overflow-wrap:anywhere}
+.insights .text-back {margin-bottom:18px}
+.insights>p {color:#596d53;margin:10px 0 22px;font-size:14px}
+.insight-summary,.insights aside {background:#e2eacb;border-radius:18px;padding:16px}
+.insight-summary>div {justify-content:flex-start;font-weight:700;gap:14px}
+.insight-summary strong {font-size:42px;color:#286836;letter-spacing:-2px}
+.insight-summary p {margin:12px 0 0;border-top:1px solid #c4d3aa;padding-top:12px;font-size:13px}
+.insights h2 {font-size:20px;margin:28px 0 18px}
+.insight-habit {margin-bottom:20px}
+.insight-habit span {flex:none;font-size:14px;font-weight:700}
+.insight-habit>div:last-child {margin-top:8px;background:#e8e9d7}
+.insight-habit>div:last-child,.insight-habit>div:last-child div {height:8px;border-radius:8px}
+.insights aside {background:#ffead1;margin-top:26px;line-height:1.4}
+.insights h3 {color:#a3450b;font-size:14px;margin:0 0 10px}
+.insights aside p {font-size:14px;margin:8px 0 0}
+@media(max-width:370px){.progress-title h1{font-size:32px}.progress-title button{padding:10px}}

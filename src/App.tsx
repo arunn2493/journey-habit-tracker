@@ -182,7 +182,7 @@ export default function App() {
 
   function goBack() {
     if (selectedDay) { setSelectedDay(null); return }
-    if (document.querySelector('.habit-form-screen, .habit-activity-screen')) { window.dispatchEvent(new Event('journey:back')); return }
+    if (document.querySelector('.habit-form-screen, .habit-activity-screen, .insights')) { window.dispatchEvent(new Event('journey:back')); return }
     setTab(history.current.pop() || 'today')
   }
 
@@ -222,7 +222,7 @@ export default function App() {
         : <AccountView user={user} profile={profile} onRefresh={refresh} />}
     </main>
     {celebration !== null && profile ? <CompletionCelebration key={celebration} name={profile.display_name} aboveNav={!selectedDay} onClose={dismissCelebration} /> : null}
-    {!selectedDay ? <nav className="bottom-nav" aria-label="Main navigation">{tabs.map(({ id, title, Icon }) => <button type="button" key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={22} strokeWidth={tab === id ? 2.5 : 2} aria-hidden="true" /><span>{title}</span></button>)}</nav> : null}
+    {!selectedDay ? <nav className="bottom-nav" aria-label="Main navigation">{tabs.map(({ id, title, Icon }) => <button type="button" key={id} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => tab === id && document.querySelector('.insights') ? goBack() : navigate(id)}><Icon size={22} strokeWidth={tab === id ? 2.5 : 2} aria-hidden="true" /><span>{title}</span></button>)}</nav> : null}
   </div>
 }
 
